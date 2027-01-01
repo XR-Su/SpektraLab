@@ -74,8 +74,7 @@ final class AppSettings {
     /// **Canvas Colour Space** (2.2.1, Develop's "···" menu): the space Develop's canvas shows its picture in
     /// (`CanvasGamut`); ProPhoto RGB, the picture as it is made, unless another was chosen.
     var canvasGamut = CanvasGamut.proPhoto { didSet { save() } }
-    /// **Check for updates at launch** (Settings › General, 2.2.1): once, a few seconds after a plain launch
-    /// (`UpdateCheck`). On unless turned off.
+    /// Kept for compatibility with existing preferences. Update checks are disabled on x-main.
     var checksForUpdates = true { didSet { save() } }
     var negativeHueByDefault = true { didSet { save() } }
     /// **Enable HDR by Default** (Settings › Develop on the Mac; the owner, 2026-11-03): every frame

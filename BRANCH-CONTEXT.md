@@ -21,3 +21,8 @@ Changes from `main` may be brought into this branch over time. Evaluate them ind
 for this version rather than assuming the branches should stay identical. Resolve any
 conflicts with this version's established design and behavior in mind, and revisit product
 decisions explicitly when a change would affect them.
+
+## Updates
+
+This version does not check for updates or show update prompts. Keep both automatic
+and manual update checks disabled when incorporating changes from `main`.

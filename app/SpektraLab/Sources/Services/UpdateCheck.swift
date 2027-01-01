@@ -1,4 +1,5 @@
 //  UpdateCheck.swift — Check for Updates (自动更新, 2.2.1): is there a newer SpektraLab for the Mac.
+//  Retained for upstream compatibility; x-main does not invoke update checks or show update prompts.
 //
 //  The owner, 2026-11-08: "a check for update system, in the settings, that can check the latest release
 //  (mac only), and it can be toggled on / off for checking automatically at start or not"; and "base

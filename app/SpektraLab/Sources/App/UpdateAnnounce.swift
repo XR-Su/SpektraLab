@@ -1,4 +1,5 @@
 //  UpdateAnnounce.swift — the launch's Check for Updates, and what the window says when it finds one (2.2.1).
+//  Retained for upstream compatibility; it is not attached to the app on x-main.
 
 import SwiftUI
 

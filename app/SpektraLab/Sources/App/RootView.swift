@@ -71,7 +71,6 @@ struct RootView: View {
         .modifier(ShareLogAsk())                                          // the log: may it be shared? (a testers' build's)
         #endif
         .modifier(MacLocateWindowOpener())                                // Locate Missing Originals' own window
-        .modifier(UpdateAnnounce())                                       // Check for Updates at launch (Settings › General)
         // GPU work is refused in the background: the scheduler holds every job
         // until the app is in front again (RFC-036 §6.7).
         .onChange(of: phase, initial: true) { _, new in
