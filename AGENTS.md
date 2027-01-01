@@ -9,6 +9,8 @@ Release build can still be ad-hoc signed. Never publish it directly.
 
 ## Start here
 
+- Read [branch context](BRANCH-CONTEXT.md) for this version's relationship to `main`
+  and its photo-management direction.
 - Confirm the requested platform and baseline. Inspect `git status -sb`, `git worktree list`,
   the local and remote heads and any existing session. Preserve local-only commits, unrelated
   changes and other sessions' work. When the owner specifies local main, record its SHA before
