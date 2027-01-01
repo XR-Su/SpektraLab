@@ -57,6 +57,7 @@ struct MacLibraryGrid: View {
     @State private var marquee: MacMarquee?
     /// Why *New Catalog…* on the empty library did not make one.
     @State private var notMade: String?
+    @State private var clearingRecent = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -76,6 +77,10 @@ struct MacLibraryGrid: View {
             }
         }
         .onChange(of: searching) { _, on in browser.typing = on }
+        .confirmationDialog(L("Clear Recent?"), isPresented: $clearingRecent, titleVisibility: .visible) {
+            Button(L("Clear Recent"), role: .destructive) { MacRecent.shared.clear(); browser.selectNone() }
+            Button(L("Cancel"), role: .cancel) {}
+        } message: { Text(L("Your original photos and edits will be kept.")) }
     }
 
     /// The floating panel's header (`MacBrowserHeader.slim`): the count and what is chosen, the
@@ -115,7 +120,7 @@ struct MacLibraryGrid: View {
         // is the part that goes. Both are whole or absent; neither is drawn cut.
         // The order (the owner, 2026-10-27: the sort belongs here too, kept in step with the bar's) goes
         // before the slider and the count of what is chosen.
-        let sortLabelWidth = w(MacWords.sort(store.query.sort), 12, .medium)
+        let sortLabelWidth = w(MacSortControls.title(MacRecent.shared.history.sort), 12, .medium)
         let sortChromeWidth = MacMetric.pt(56)
         let sort = sortLabelWidth + sortChromeWidth
         var room = width - count - gap - search
@@ -188,8 +193,8 @@ struct MacLibraryGrid: View {
 
     /// "9,661 images"; with a filter, "312 of 9,661 images".
     private var countText: String {
-        let total = store.total
-        let all = store.tree.find(store.selectedCollectionID)?.imageCount ?? total
+        let total = rows.count
+        let all = MacRecent.shared.history.entries.count
         // A folder sync can already count a transfer the grid cannot show.
         // Count images, not variant cells, just as the catalog does.
         if !browser.incompleteCaptures.isEmpty && rows.count < store.images.count {
@@ -197,8 +202,8 @@ struct MacLibraryGrid: View {
             let visible = max(0, total - hidden)
             return L("\(visible.formatted()) of \(all.formatted()) images")
         }
-        return store.query.isFiltered && all != total ? L("\(total.formatted()) of \(all.formatted()) images")
-                                                      : L("\(total.formatted()) images")
+        if store.query.isFiltered && all != total { return L("\(total.formatted()) of \(all.formatted()) images") }
+        return total == 1 ? L("1 image") : L("\(total.formatted()) images")
     }
 
     /// The count and how many are chosen. `alwaysSelection`: the panel says "1 selected" too, where the
@@ -252,24 +257,14 @@ struct MacLibraryGrid: View {
                     Text(L("This library cannot be shown")).font(MacMetric.font(13, .semibold)).foregroundStyle(Theme.text)
                     Text(L(shown: problem)).font(MacMetric.font(12)).foregroundStyle(Theme.dim)
                         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                } else if store.sources.isEmpty {
-                    // No catalog yet (2026-10-24: the SpektraLab Library is the person's catalogs).
-                    Text(L("No catalog yet")).font(MacMetric.font(13, .semibold)).foregroundStyle(Theme.text)
-                    Text(L("Make a SpektraLab catalog, or open a catalog or a folder from the + menu below the sidebar."))
-                        .font(MacMetric.font(12)).foregroundStyle(Theme.dim)
-                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                    Button(L("New Catalog…")) { Task { notMade = await MacCatalogActions.newCatalog(store) } }
-                        .font(MacMetric.font(12, .medium)).foregroundStyle(Theme.accent).buttonStyle(.plain)
-                    if let notMade {
-                        Text(L(shown: notMade)).font(MacMetric.font(12)).foregroundStyle(Theme.danger)
-                            .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                    }
                 } else if store.query.isFiltered {
                     Text(L("No image matches the filters.")).font(MacMetric.font(13)).foregroundStyle(Theme.dim)
                     Button(L("Clear Filters")) { browser.search = ""; change { $0 = $0.cleared } }
                         .font(MacMetric.font(12, .medium)).foregroundStyle(Theme.accent).buttonStyle(.plain)
                 } else {
-                    Text(L("No images in this collection.")).font(MacMetric.font(13)).foregroundStyle(Theme.dim)
+                    Text(L("No recent photos.")).font(MacMetric.font(13)).foregroundStyle(Theme.dim)
+                    Button(L("Open Photos…")) { Task { await MacRecent.shared.choose(model.macLibrary) } }
+                        .font(MacMetric.font(12, .medium)).foregroundStyle(Theme.accent).buttonStyle(.plain)
                 }
             }
             .padding(MacMetric.pt(24))
@@ -423,11 +418,12 @@ struct MacLibraryGrid: View {
         if let id = image.develop?.frameID, library.frame(id) != nil {
             Button { router.present(.info(id)) } label: { Label(L("Info"), systemImage: "info.circle") }
             // 重新定位缺失原片… (DESIGN 2.5.0 §3): directly under Info, only when a chosen picture's original is missing.
-            MacLocateItem(chosen: chosen)
-            Divider()
-            Button { router.present(.export(frames)) } label: {
-                Label(frames.count > 1 ? L("Export \(frames.count)") : L("Export"), systemImage: "square.and.arrow.up")
+            if image.isOffline {
+                Button { Task { await MacRecent.shared.locate(image, model: model) } } label: {
+                    Label(L("Locate Original…"), systemImage: "folder.badge.questionmark")
+                }
             }
+            Divider()
             Button { router.present(.copySettings(id)) } label: { Label(L("Copy Settings"), systemImage: "square.on.square") }
             // 编辑历史 (PRD-F §4): one picture's history; not offered for several, whose histories are each their own.
             if !many {
@@ -452,43 +448,26 @@ struct MacLibraryGrid: View {
             }
         } else {
             // Never opened: no Info, so Locate Missing Originals… stands where Info would.
-            MacLocateItem(chosen: chosen)
+            if image.isOffline {
+                Button { Task { await MacRecent.shared.locate(image, model: model) } } label: {
+                    Label(L("Locate Original…"), systemImage: "folder.badge.questionmark")
+                }
+            }
             // Never opened: nothing to copy yet, but a paste makes its frame (`MacLibraryActions.pasteSettings`).
             Divider()
             pasteItem(chosen)
             batchItem(chosen)
         }
-        // 新建变体 · 克隆变体, then 删除变体 where the image has more than one (PRD-G §3): on a cell among several chosen,
-        // one new variant per chosen image. A pair's or a double's are greyed with the reason (§7.5), not left out.
+        Button {
+            browser.selection = Set(chosen.map(\.id))
+            browser.exportAsked = true
+        } label: { Label(chosen.count > 1 ? L("Export \(chosen.count)") : L("Export"), systemImage: "square.and.arrow.up") }
         Divider()
-        MacVariantItems(chosen: chosen)
-        // 从 SpektraLab 中移除 for every picture, edited or not: it goes into its source's 回收站 (an edited
-        // one's frame asked about first, `MacLibraryActions.removeFromSpektraLab`). In 回收站, and only
-        // there, 放回原处 and 删除… instead (the owner, 2026-12-24: it is in the 废纸篓 already, so not 移到废纸篓). Offered where the page has the library's dialogs.
-        if confirmRemoval != nil {
-            let actions = MacLibraryActions.shared
-            Divider()
-            if image.isTrashed || store.tree.find(store.selectedCollectionID)?.kind == .trash {
-                Button { actions.putBack(chosen, store: store) } label: { Label(L("Put Back"), systemImage: "arrow.uturn.backward") }
-                    .disabled(store.selectedSource?.managesRecords != true)
-                Button(role: .destructive) { actions.askDiscard(chosen, store: store) } label: {
-                    Label(L("Delete Records…"), systemImage: "trash")
-                }
-                .disabled(store.selectedSource?.managesRecords != true || !store.supportsRecordRemoval)
-                if store.selectedSource?.managesRecords == true && !store.supportsRecordRemoval {
-                    Text(L("Update the library helper to delete records."))
-                }
-            } else {
-                // Capture One's own pictures with nothing of SpektraLab's: greyed, the reason under it (2026-11-16).
-                let made = Set(frames.filter { library.frame($0) != nil })
-                let refused = MacLibraryActions.removeRefusal(chosen, frames: made, store: store)
-                Button(role: .destructive) {
-                    actions.removeFromSpektraLab(chosen, frames: made, store: store)
-                } label: { Label(L("Remove from SpektraLab"), systemImage: "trash") }
-                .disabled(refused != nil)
-                if let refused { Text(refused) }
-            }
-        }
+        Button {
+            MacRecent.shared.remove(chosen)
+            browser.selectNone()
+        } label: { Label(L("Remove from Recent"), systemImage: "minus.circle") }
+        Button { clearingRecent = true } label: { Label(L("Clear Recent…"), systemImage: "trash") }
     }
 
     /// 按默认冲洗… beside Develop Preview (DESIGN 2.5.0 §5): the sheet, with the chosen pictures its first scope. While a
@@ -605,13 +584,7 @@ struct MacBadgeLine: View {
                 }
             }
             .fixedSize()
-            if image.rating > 0 {
-                Text(compactStars ? "★\(image.rating)" : String(repeating: "★", count: image.rating))
-                    .font(MacMetric.font(9)).foregroundStyle(Theme.secondaryText)
-                    .fixedSize()
-            } else {
-                Color.clear.frame(width: 0, height: 0)
-            }
+            Color.clear.frame(width: 0, height: 0)
             HStack(spacing: MacMetric.pt(4)) {
                 MacColorTag(label: image.colorLabel)
                 if image.isOffline {

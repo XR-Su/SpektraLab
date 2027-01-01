@@ -250,6 +250,7 @@
     "Sources/Features/Library/",
     "Sources/Features/Import/",
     "Sources/Services/LibraryBrowser.swift",
+    "Sources/Services/LibraryWriteGate.swift",
     "Sources/Services/LibraryOrdering.swift",
     "Sources/Services/LibraryShelf.swift",
     "Sources/Services/FrameCatalog.swift",
@@ -267,7 +268,8 @@
     "tools/variant_c1_fixture.py",
     "tools/import_c1_check.sh",
     "tools/batch_develop_check.sh",
-    "tools/relink_check.sh"
+    "tools/relink_check.sh",
+    "tools/recent_check.sh"
    ],
    "checks": [
     "variant",
@@ -275,7 +277,8 @@
     "import_c1",
     "export_preview",
     "batch_develop",
-    "relink"
+    "relink",
+    "recent"
    ]
   },
   {
@@ -483,6 +486,11 @@
   "variant": {
    "run": "bash tools/variant_check.sh",
    "full": "bash tools/variant_check.sh"
+  },
+  "recent": {
+   "about": "Recent membership, import and edit times, batch export resolution, original relinking and relaunch on an isolated Debug app",
+   "run": "bash tools/recent_check.sh",
+   "full": "bash tools/recent_check.sh"
   },
   "trash": {
    "about": "the Trash collection's ways out (MacTrashCheck): Put Back, Delete… and Empty Trash…, in a catalog and in a folder, on a disk image of its own",

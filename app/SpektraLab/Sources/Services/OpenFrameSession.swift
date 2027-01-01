@@ -1072,6 +1072,7 @@ final class OpenFrameSession {
         let after = historySnapshot()
         let from = before.keepingReports(from: after)
         guard history.record(from: from, to: after) else { return }
+        if !from.isSameEdit(as: after) { library.markEdited(frameID) }
         historyTurn &+= 1
         if historyLoading { recordedWhileLoading.append((from, after)) }
         let step = HistoryAppend(before: from, after: after, origin: note?.origin ?? .develop,
@@ -1111,7 +1112,9 @@ final class OpenFrameSession {
             read(around: target, then: step)
             return true
         }
+        let before = historySnapshot()
         restore(revision)
+        if !before.isSameEdit(as: historySnapshot()) { library.markEdited(frameID) }
         historyMoved()
         return true
     }
@@ -1171,7 +1174,9 @@ final class OpenFrameSession {
             return true
         }
         guard let revision = history.move(to: seq) else { return false }
+        let before = historySnapshot()
         restore(revision)
+        if !before.isSameEdit(as: historySnapshot()) { library.markEdited(frameID) }
         historyMoved()
         return true
     }

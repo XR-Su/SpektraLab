@@ -186,6 +186,19 @@ MacLibrary/sources.json	$.sources[].name	path
 MacLibrary/sources.json	$.sources[].openedAt	path
 MacLibrary/sources.json	$.sources[].path	path
 MacLibrary/sources.json	$.version	path
+Recent/history.json	$.entries	path
+Recent/history.json	$.entries[].imageID	path
+Recent/history.json	$.entries[].importedAt	path
+Recent/history.json	$.entries[].path	path
+Recent/history.json	$.pendingRelink	path
+Recent/history.json	$.pendingRelink.frames	path
+Recent/history.json	$.pendingRelink.fromPath	path
+Recent/history.json	$.pendingRelink.newImageID	path
+Recent/history.json	$.pendingRelink.newPath	path
+Recent/history.json	$.pendingRelink.oldPath	path
+Recent/history.json	$.sort	path
+Recent/history.json	$.sort=edited	path
+Recent/history.json	$.sort=imported	path
 UserDefaults	AppleLanguages	key
 UserDefaults	clipboard.groups	key
 UserDefaults	develop.wide.dateBack.collapsed	key
@@ -1004,6 +1017,7 @@ library.json	$.frames[].edit.watermarks[].size	path
 library.json	$.frames[].edit.watermarks[].stage	path
 library.json	$.frames[].edit.watermarks[].stage=base	path
 library.json	$.frames[].edit.watermarks[].stage=full	path
+library.json	$.frames[].editedAt	path
 library.json	$.frames[].exposure	path
 library.json	$.frames[].fileName	path
 library.json	$.frames[].id	path

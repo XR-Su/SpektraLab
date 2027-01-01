@@ -55,7 +55,7 @@ enum AgentCLI {
 
         tools: \(AgentTools.all.map(\.name).joined(separator: ", "))
 
-        example: SpektraLab cli list_images '{"limit": 10, "min_rating": 3}'
+        example: SpektraLab cli list_images '{"limit": 10}'
         """
     }
 
@@ -204,7 +204,7 @@ final class MCPServer {
     one way, linked folders), each with collections. Start with list_sources, then list_collections and \
     list_images; a picture's id is "<source id>/<image id>". Listing selects what it lists in the window. \
     Rate, label, import, trash and restore with the tools of those names; a Capture One source takes \
-    ratings and labels only. Nothing here deletes a file: trash_images moves pictures to their source's \
+    colour labels only. Nothing here deletes a file: trash_images moves pictures to their source's \
     Trash, and restore_images brings them back.
 
     To change a picture's look, list_stocks, then set_develop with film, paper (or Digital Intermediate), \

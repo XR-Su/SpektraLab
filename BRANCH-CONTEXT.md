@@ -10,10 +10,20 @@ on this historical baseline; the live remote was not checked.
 
 ## Photo management
 
-Changes to how photos are managed are the main direction for this version. The details
-will be decided and implemented incrementally; do not assume a specific new workflow or
-that existing library capabilities have already changed. Update this context as decisions
-are made, and keep the relevant library documentation aligned with actual behavior.
+Changes to how photos are managed are the main direction for this version. Update this
+context as decisions are made, and keep the library documentation aligned with behavior.
+
+The Mac's Library interface is replaced by Recent. Photos are referenced in place,
+and the list is shared with Develop and Edit. Recent uses import time or last actual edit
+time for ordering; opening a photo, previewing it, or rendering it does not count as an
+edit. Removing a Recent entry never removes the original or its edits.
+Compatibility with existing catalogs is not a requirement for this workflow; photos
+can be added to Recent again.
+
+Star ratings are removed from this version; colour labels remain. Preserve existing
+stored rating metadata, but do not reintroduce rating UI, shortcuts, filters, sorting or
+agent operations. When bringing changes from `main`, exclude rating-related changes,
+including rating portions of changes that also contain unrelated work.
 
 ## Incorporating changes from main
 

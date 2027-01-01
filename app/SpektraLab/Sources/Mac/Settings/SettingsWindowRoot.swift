@@ -80,6 +80,7 @@ enum MacSettingsSection: String, CaseIterable, Hashable {
 
 struct SettingsWindowRoot: View {
     @Environment(AppRouter.self) private var router
+    @Environment(AppServices.self) private var model
     @State private var section: MacSettingsSection
     /// General › About › Supporters is shown in the General section's place.
     @State private var supporters: Bool
@@ -139,6 +140,7 @@ struct SettingsWindowRoot: View {
             #endif
         }
         .onDisappear {
+            Task { await MacRecent.shared.activate(model.macLibrary) }
             #if DEBUG
             MacSettingsCheck.detach()
             #endif

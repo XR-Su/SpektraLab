@@ -168,7 +168,7 @@ struct MainWindowLayout: View {
 
     var body: some View {
         let store = MacLibraryUI.store(model)
-        let rows = browser.visibleCaptures(store.images)
+        let rows = MacRecent.shared.rows(browser.visibleCaptures(store.images), library: library)
         let develop = MacShellPath.develop(router.path)
         let f = (InterfaceScale(rawValue: scaleChoice) ?? .standard).factor(.macPoints)
         VStack(spacing: 0) {
@@ -207,7 +207,6 @@ struct MainWindowLayout: View {
             return .ignored
         }
         .background { OwnReads { shellKeys(store, rows) } }
-        .background { OwnReads { ratingKeys(store, rows) } }
         .background { OwnReads { developWatch(store, rows) } }
         // A click anywhere outside the field being edited ends its editing (the owner, 2026-10-26: the
         // search and filter fields "never leave their editing state … it blocks the keyboard").
@@ -239,7 +238,24 @@ struct MainWindowLayout: View {
             }
             .appEnvironment(model)
         }
-        .task { await store.start() }
+        .task {
+            await store.start()
+            await MacRecent.shared.start(model.macLibrary)
+        }
+        .onChange(of: browser.droppedPicks) { _, picks in
+            guard let picks else { return }
+            browser.droppedPicks = nil
+            if picks.copies {
+                MacImportDrop.discard(picks.urls)
+                actions.refusal = L("Please open the original files from Finder.")
+            } else {
+                Task { await MacRecent.shared.add(picks.urls, store: model.macLibrary) }
+            }
+        }
+        .alert(L("Recent"), isPresented: Binding(get: { MacRecent.shared.problem != nil },
+                                                 set: { if !$0 { MacRecent.shared.dismissProblem() } })) {
+            Button(L("OK")) { MacRecent.shared.dismissProblem() }
+        } message: { Text(MacRecent.shared.problem ?? "") }
         .onChange(of: store.selectedCollectionID) { _, _ in browser.collectionChanged() }
         .onChange(of: store.selectedSourceID) { _, _ in browser.collectionChanged() }
         // The pair's row has landed (`MacPairRows.swift`): chosen, and scrolled to.
@@ -255,6 +271,7 @@ struct MainWindowLayout: View {
             var q = store.query
             q.text = browser.search
             await store.apply(q)
+            await store.loadAll()
         }
         // Back in 图库: the window's own key chain takes hold again — the develop page had it while it was
         // in front (`DevelopWorkspace` is `.focusable`), and a page that comes back has no one to ask for it.
@@ -370,19 +387,6 @@ struct MainWindowLayout: View {
                 }
             }
         }
-        // F2 New Variant, F3 Clone Variant (Capture One's keys on the Mac; PRD-G §3): the Image menu's acts, on the open
-        // frame in 冲洗/编辑, else on the chosen pictures (`MacVariantActions.menuCells`). Refused, the key does nothing
-        // and the Image menu says why.
-        let cells = MacVariantActions.menuCells(model)
-        let variantsFree = free && MacVariantActions.refusal(.new, cells, model: model) == nil
-        MacShortcutButton(.newVariant, enabled: variantsFree) {
-            if MacAppKitEdit.isKeyRepeat { return }
-            MacVariantActions.shared.perform(.new, MacVariantActions.menuCells(model), model: model)
-        }
-        MacShortcutButton(.cloneVariant, enabled: variantsFree) {
-            if MacAppKitEdit.isKeyRepeat { return }
-            MacVariantActions.shared.perform(.clone, MacVariantActions.menuCells(model), model: model)
-        }
         MacShortcutButton(.fullScreen, enabled: free) {
             guard let window = MacWindow.main?.keyWindow,
                   let ns = MacDisplay.nsWindow(for: window) else { return }
@@ -400,25 +404,12 @@ struct MainWindowLayout: View {
         actions.pasteSettings(onto: chosen, store: store, model: model)
     }
 
-    /// 0–5 on the chosen pictures, in every mode (the owner, 2026-10-27: the stars could not be changed in
-    /// 冲洗 and 编辑 — the digits lived on the library page, which keeps no keys while hidden). Off while a
-    /// field has the keyboard or a full-window page is over the shell.
-    @ViewBuilder private func ratingKeys(_ store: any MacLibraryData, _ rows: [MacImage]) -> some View {
-        let free = shortcutsFree
-        ForEach(0...5, id: \.self) { r in
-            HiddenKeyEquivalent(title: MacWords.rating(r), key: KeyEquivalent(Character(String(r))), enabled: free) {
-                let ids = rows.filter { browser.selection.contains($0.id) }.map(\.id)
-                guard !ids.isEmpty, store.selectedSource?.isHelperBacked == true else { return }
-                if model.settings.advanceAfterRating && MacAppKitEdit.isKeyRepeat { return }
-                actions.rate(r, ids: ids, model: model)
-            }
-        }
-    }
-
     // MARK: the bar
 
     private func topBar(_ store: any MacLibraryData, _ rows: [MacImage], inDevelop: Bool) -> some View {
-        let dev = inDevelop ? bar.develop : nil
+        var dev = inDevelop ? bar.develop : nil
+        // The row-based export resolves every selected photo, including those without a frame yet.
+        if browser.selection.count > 1 { dev?.export = { browser.exportAsked = true } }
         return WindowToolbar(browser: browser) {
             sharedControls(store, rows, dev)
         } mode: {
@@ -443,14 +434,14 @@ struct MainWindowLayout: View {
                               crop: dev.crop, cropping: dev.inCrop, cropEnabled: dev.cropEnabled)
         } else {
             let picture = browser.primary(rows)
-            MacSharedControls(store: store, browser: browser, columnShown: browser.sidebarShown,
-                              toggleColumn: { browser.sidebarShown.toggle() },
+            MacSharedControls(store: store, browser: browser, columnShown: false,
+                              toggleColumn: {},
                               lightTable: { MacLibraryGo.putOnLightTable($0, model: model) },
                               fullGrid: { MacLibraryGo.fullGrid(model: model) },
                               // Always there, disabled with nothing chosen: the bar must not change shape
                               // when a picture is picked (the owner, 2026-10-27).
                               crop: { if let picture { MacLibraryGo.crop(picture, model: model) } },
-                              cropEnabled: picture != nil)
+                              cropEnabled: picture != nil, showColumnToggle: false)
         }
     }
 
@@ -490,7 +481,7 @@ struct MainWindowLayout: View {
             let shown = bar.develop?.columnShown ?? true
             column = shown ? PaneDividers.shared.column(in: room.width / padF) * padF / f : 0
         } else {
-            column = browser.sidebarShown ? MacMetric.pt(browser.sidebarWidth) : 0
+            column = 0
         }
         let limit = FloatingBrowser<EmptyView>.limit(width: room.width / f, column: column)
         // The whole room right of the column when the grid has the window; its kept width otherwise.

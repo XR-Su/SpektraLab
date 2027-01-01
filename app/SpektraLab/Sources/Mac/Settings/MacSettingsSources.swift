@@ -1,8 +1,6 @@
 //  MacSettingsSources.swift — Settings › Library on the Mac (Sources until 2.5.0): the Mac library's sources, managed.
 //
-//  2.5.0 (design/2.5.0/DESIGN.md §2): the section is **Library / 图库**, third in the sidebar; a row's trailing button
-//  is **Open** (it was *Show in Library*: the source selected, then the library), disabled on a source that is not
-//  connected, whose state line says why; its menu is Open · Show in Finder · Read Again · (a Capture One catalog's
+//  A source's menu is Show in Finder · Read Again · (a Capture One catalog's
 //  Copy to SpektraLab Catalog…, a copy's Update from Capture One) · Remove from List, the same on a secondary click;
 //  and **Folders kept in step** is listed under every SpektraLab catalog or session that keeps any, not only the shown
 //  one (`CatalogSourcesStore.keptFolders`). A folder that is not connected is drawn in the danger colour, with
@@ -18,7 +16,7 @@
 //  - *New Catalog…* (a save panel, `MacCatalogActions`); on a Capture One catalog *Copy to SpektraLab
 //    Catalog…*, and on a copy "Copied from <path> · updated <date>" with *Update Now* (2026-10-24);
 //  - while the old app library has frames no catalog took, *Move into a Catalog…* (`MacLibraryMove`);
-//  - per source: *Show in Library* (`select(source:)`, then the Library), *Read Again* (`synchronize`),
+//  - per source: *Read Again* (`synchronize`),
 //    *Show in Finder* (a catalog's package is shown in its folder: opening it would start Capture One),
 //    *Remove from List* (`remove(source:)`: nothing on disk is deleted);
 //  - its kind, where it is (whole: never cut), its state, its count when known, and for the source the
@@ -42,7 +40,7 @@ enum MacLocateMissingOriginals {
 }
 
 struct MacSettingsSources: View {
-    /// Closes Settings (for *Show in Library*).
+    /// Closes Settings for the legacy library migration flow.
     let close: () -> Void
 
     @Environment(AppServices.self) private var model
@@ -101,11 +99,11 @@ struct MacSettingsSources: View {
     // MARK: the Mac library's sources
 
     private var sources: some View {
-        let all = store.sources
+        let all = store.sources.filter { !MacRecent.shared.owns($0) }
         return MacSettingsGroup(title: L("Catalogs and folders"),
                                 footer: L("SpektraLab never changes or deletes anything in your folders or in a Capture One catalog, and Remove from List deletes nothing on disk. Edits live in the app.")) {
             if all.isEmpty {
-                MacSettingsRow(label: L("Reading the library…"), last: true)
+                MacSettingsRow(label: MacRecent.shared.ready ? L("No catalog yet") : L("Reading the library…"), last: true)
             }
             ForEach(Array(all.enumerated()), id: \.element.id) { i, s in
                 sourceRow(s, last: i == all.count - 1)
@@ -307,18 +305,8 @@ struct MacSettingsSources: View {
         }
     }
 
-    /// A source not connected as a whole cannot be opened: its state line says why.
-    private static func opens(_ s: MacSource) -> Bool {
-        if case .offline = s.status { return false }
-        return true
-    }
-
     private func actions(_ s: MacSource) -> some View {
         HStack(spacing: MacMetric.pt(6)) {
-            Button(L("Open")) { showInLibrary(s) }
-                .buttonStyle(MacSettingsButtonStyle())
-                .disabled(!Self.opens(s))
-                .accessibilityIdentifier("mac.settings.library.open")
             Menu { menu(s) } label: {
                 Image(systemName: "ellipsis.circle").font(MacMetric.font(15)).foregroundStyle(Theme.secondaryText)
                     .frame(width: MacMetric.pt(24), height: MacMetric.pt(22)).contentShape(Rectangle())
@@ -330,11 +318,9 @@ struct MacSettingsSources: View {
         }
     }
 
-    /// The row's menu, the `ellipsis.circle` and a secondary click alike (DESIGN §2's order): Open · Show in Finder ·
+    /// The row's menu, the `ellipsis.circle` and a secondary click alike: Show in Finder ·
     /// Read Again · a Capture One catalog's Copy…, a copy's Update · Remove from List. The app's own library has no Remove.
     @ViewBuilder private func menu(_ s: MacSource) -> some View {
-        Button { showInLibrary(s) } label: { Label(L("Open"), systemImage: "photo.on.rectangle") }
-            .disabled(!Self.opens(s))
         if s.kind != .appLibrary {
             if let url = s.url {
                 Button { showInFinder(url) } label: { Label(L("Show in Finder"), systemImage: "folder") }
@@ -354,13 +340,6 @@ struct MacSettingsSources: View {
         if s.kind != .appLibrary {
             Divider()
             Button(role: .destructive) { store.remove(source: s.id) } label: { Label(L("Remove from List"), systemImage: "minus.circle") }
-        }
-    }
-
-    private func showInLibrary(_ s: MacSource) {
-        Task {
-            await store.select(source: s.id)
-            router.toLibrary()
         }
     }
 

@@ -454,6 +454,12 @@ final class FrameCatalog {
         if after != before { changed() }
     }
 
+    /// Call only for an actual edit action, never a render or a file being opened.
+    func markEdited(_ id: LibraryFrame.ID) {
+        let date = now()
+        update(id) { $0.editedAt = date }
+    }
+
     func add(_ new: [LibraryFrame]) {
         frames.append(contentsOf: new)
         if selectedID == nil { selectedID = new.first?.id }

@@ -5,9 +5,9 @@ what holds in `app/SpektraLab` today; the window's layout and metrics are `desig
 
 ## 1. What a page is measured against
 
-- **The window is Capture One's arrangement in v2's language** (`design/MAC-LIBRARY-UI.md` §8): one left
-  column whose mode row reads 图库 · 冲洗 · 编辑, the picture at the centre, a browser shared by every mode
-  (`MainWindowLayout`). The Light Table, Import, Export and Settings are full-window pages.
+- **The window** (`MainWindowLayout`) has Recent · Develop · Edit in its mode row, a central picture and a
+  shared Recent browser at the right. Recent has no catalog sidebar; Develop and Edit keep their tool column.
+  The Light Table, Export and Settings are full-window pages.
 - **Two kinds of point** (`Sources/DesignSystem/InterfaceScale.swift`). The app is a Mac Catalyst app at the
   scaled idiom, so a point of the Catalyst scene is drawn at 0.77 of a Mac point (`MacMetric.scale`). The
   library, Settings, Import and Export are written in **Mac points**, `MacMetric.pt(x)` = x / 0.77, the units

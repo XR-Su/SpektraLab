@@ -745,6 +745,7 @@ final class AppServices {
     /// `label` nil: named from what changed (`HistoryLabels.develop`), as a step of the page is.
     func recordStep(_ frameID: LibraryFrame.ID, before: DevelopRevision, origin: HistoryOrigin, label: HistoryLabel?) {
         guard !replayingStep, heldSession(frameID) == nil, let after = historyRevision(frameID), after != before else { return }
+        if !before.isSameEdit(as: after) { library.markEdited(frameID) }
         let step = HistoryAppend(before: before, after: after, origin: origin,
                                  label: label ?? HistoryLabels.develop(from: before.keepingReports(from: after), to: after), at: Date(), mode: .reconciles)
         history.send("append") { try await $0.append(frameID, step) }
@@ -788,6 +789,7 @@ final class AppServices {
         if let session = heldSession(frameID) { return session.goTo(seq) }
         guard let now = historyRevision(frameID), let item = library.frame(frameID) else { return false }
         let revision = saved.keepingReports(from: now)
+        if !now.isSameEdit(as: revision) { library.markEdited(frameID) }
         replayingStep = true
         defer { replayingStep = false }
         var before: [UUID: DecodeSettings] = [:]
@@ -839,6 +841,7 @@ final class AppServices {
             guard heldSession(id) == nil, let now = historyRevision(id) else { continue }
             var was = now
             was.edit.decode = decode
+            if !was.isSameEdit(as: now) { library.markEdited(id) }
             let step = HistoryAppend(before: was, after: now, origin: .composite, label: .composite(name), at: Date(), mode: .reconciles)
             history.send("append") { try await $0.append(id, step) }
         }

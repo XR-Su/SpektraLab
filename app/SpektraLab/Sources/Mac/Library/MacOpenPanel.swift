@@ -27,6 +27,25 @@ enum MacOpenPanel {
         return await choose(multiple: true)
     }
 
+    /// Recent opens existing picture files in place, without asking for a catalog or folder.
+    static func choosePhotos(multiple: Bool = true) async -> [URL]? {
+        #if DEBUG
+        if let answer = debugAnswer {
+            debugAnswer = nil
+            try? await Task.sleep(for: debugAnswerAfter)
+            return answer
+        }
+        #endif
+        guard let cls = NSClassFromString("NSOpenPanel") as? NSObject.Type,
+              let panel = cls.perform(NSSelectorFromString("openPanel"))?.takeUnretainedValue() as? NSObject else { return nil }
+        panel.setValue(true, forKey: "canChooseFiles")
+        panel.setValue(false, forKey: "canChooseDirectories")
+        panel.setValue(multiple, forKey: "allowsMultipleSelection")
+        panel.setValue(false, forKey: "treatsFilePackagesAsDirectories")
+        panel.setValue(L("Open"), forKey: "prompt")
+        return await present(panel)
+    }
+
     static func choose(multiple: Bool) async -> [URL]? {
         guard let cls = NSClassFromString("NSOpenPanel") as? NSObject.Type,
               let panel = cls.perform(NSSelectorFromString("openPanel"))?.takeUnretainedValue() as? NSObject else { return nil }

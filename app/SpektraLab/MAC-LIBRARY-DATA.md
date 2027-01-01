@@ -1,5 +1,18 @@
 # The Mac's library data
 
+## x-main: Recent
+
+The Mac window uses `MacRecent` and `RecentHistory` over a private reference-only helper catalog.
+`Recent/history.json` keeps membership, import dates, the sort choice and any interrupted original-location
+change. `LibraryFrame.editedAt` is written only for actual edit actions; older frames may not have one.
+Reopening or rendering does not set it. The Recent page and the Develop/Edit browser share the list;
+removing an entry or clearing it does not remove a frame, its edit or the original. A missing original can
+be located again; the location change is journalled until the frame paths are verified on disk.
+
+Old source registries, catalogs, variants and stored ratings are retained. Rating controls and agent rating
+operations are not offered on x-main; colour labels remain. The description below documents the underlying
+library/helper and its original catalog interface, not the branch's Recent interface.
+
 First written 2026-10-23, with dated additions to 2026-11-05. The data layer and the API the library views
 read (the views are `Sources/Mac/LibraryUI/`, `design/MAC-LIBRARY-UI.md`). Code: `Sources/Mac/Library/`, on the library helper
 `spklib-host` 0.2.0 (`vendor/spklib/macos/`, `API-SPEC-library-helper.md`; the SDK's own

@@ -373,11 +373,6 @@ struct MacLibrarySidebar: View {
     private func facetGroups() -> [(id: String, title: String, rows: [FacetRow])] {
         let f = store.facets, q = store.query
         var groups: [(String, String, [FacetRow])] = []
-        groups.append(("rating", L("Rating"), f.ratings.sorted { $0.value < $1.value }.map { v in
-            FacetRow(id: "rating.\(v.value)", title: MacWords.rating(v.value), count: v.count, on: q.ratings.contains(v.value)) {
-                change { $0.ratings.formSymmetricDifference([v.value]) }
-            }
-        }))
         groups.append(("colour", L("Colour Label"), f.colorLabels.sorted { $0.value < $1.value }.map { v in
             FacetRow(id: "colour.\(v.value)", title: MacWords.colorName(v.value), count: v.count, on: q.colorLabels.contains(v.value),
                      swatch: MacWords.color(v.value)) {
@@ -511,11 +506,11 @@ struct MacLibrarySidebar: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, MacMetric.pt(14)).padding(.vertical, MacMetric.pt(8))
                     ForEach(infoRows(image), id: \.0) { row in
-                        if row.0 == L("Rating") || row.0 == L("Colour Label") {
+                        if row.0 == L("Colour Label") {
                             HStack(alignment: .firstTextBaseline, spacing: MacMetric.pt(8)) {
                                 Text(row.0).font(MacMetric.font(11)).foregroundStyle(Theme.dim)
                                     .frame(width: MacMetric.pt(84), alignment: .trailing)
-                                MacMetadataPicker(field: row.0 == L("Rating") ? .rating : .color,
+                                MacMetadataPicker(field: .color,
                                                   images: rows.filter { browser.selection.contains($0.id) })
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
@@ -545,7 +540,6 @@ struct MacLibrarySidebar: View {
         if let e = i.exposure { rows.append((L("Exposure"), e)) }
         if let s = i.pixelSize, s.width > 0 { rows.append((L("Size"), "\(s.width) × \(s.height)")) }
         rows.append((L("File Type"), (i.url.pathExtension.uppercased()) + (i.kind == .raw ? " · RAW" : "")))
-        rows.append((L("Rating"), MacWords.rating(i.rating)))
         rows.append((L("Colour Label"), MacWords.colorName(i.colorLabel?.rawValue ?? 0)))
         // Which of the image's variants this cell is (PRD-G §3), as the badge line numbers it.
         if i.variantCount > 1 { rows.append((L("Variant"), L("\(i.variantNumber) of \(i.variantCount)"))) }

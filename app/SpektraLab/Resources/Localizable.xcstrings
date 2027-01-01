@@ -1,6 +1,629 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "No catalog yet" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "カタログはまだありません" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "还没有目录" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "還沒有目錄" } }
+      }
+    },
+    "Locate Original…" : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "元の写真を探す…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定位原片…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定位原始照片…"
+          }
+        }
+      }
+    },
+    "Cannot recover the photo location yet." : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真の場所をまだ復元できません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂时无法恢复照片位置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫時無法恢復照片位置。"
+          }
+        }
+      }
+    },
+    "The chosen original is no longer available; reconnect it to finish locating it." : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択した元の写真を利用できません。再接続して場所の設定を完了してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所选原片已不可用；请重新连接以完成定位。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所選原始照片已無法使用；請重新連接以完成定位。"
+          }
+        }
+      }
+    },
+    "The photo location cannot be saved in this session." : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このセッションでは写真の場所を保存できません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法在此会话中保存照片位置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法在此工作階段中儲存照片位置。"
+          }
+        }
+      }
+    },
+    "A saved edit could not be found while restoring the photo location." : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真の場所の復元中に保存済みの編集が見つかりませんでした。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复照片位置时找不到已保存的编辑。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復照片位置時找不到已儲存的編輯。"
+          }
+        }
+      }
+    },
+    "The photo location changed again; its saved edit was left unchanged." : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真の場所が再び変わりました。保存済みの編集は変更されていません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片位置再次改变；已保存的编辑未被修改。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片位置再次變更；已儲存的編輯未被修改。"
+          }
+        }
+      }
+    },
+    "The photo location could not be saved; it will be retried." : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真の場所を保存できませんでした。再試行します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存照片位置；稍后将重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法儲存照片位置；稍後將重試。"
+          }
+        }
+      }
+    },
+    "The Recent record could not be located." : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近開いた写真の記録が見つかりません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到最近打开记录。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到最近開啟的記錄。"
+          }
+        }
+      }
+    },
+    "Choose an existing picture file." : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存在する写真ファイルを選択してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择现有的照片文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請選擇現有的照片檔案。"
+          }
+        }
+      }
+    },
+    "This photo is no longer in Recent." : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この写真は最近開いた写真にありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这张照片已不在最近打开中。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這張照片已不在最近開啟中。"
+          }
+        }
+      }
+    },
+    "Close the photo and wait for active work before locating it." : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真を閉じ、実行中の処理が完了してから場所を指定してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先关闭照片并等待当前任务完成，再定位原片。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請先關閉照片並等待目前工作完成，再定位原始照片。"
+          }
+        }
+      }
+    },
+    "That file already has a different saved edit." : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "そのファイルには別の編集が保存されています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该文件已有不同的已保存编辑。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "該檔案已有不同的已儲存編輯。"
+          }
+        }
+      }
+    },
+    "The chosen original could not be added." : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択した元の写真を追加できませんでした。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法添加所选原片。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法加入所選原始照片。"
+          }
+        }
+      }
+    },
+    "That file already has a separate catalog record." : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "そのファイルには別のカタログ記録があります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该文件已有其他目录记录。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "該檔案已有其他目錄記錄。"
+          }
+        }
+      }
+    },
+    "That file is already in Recent." : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "そのファイルは既に最近開いた写真にあります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该文件已在最近打开中。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "該檔案已在最近開啟中。"
+          }
+        }
+      }
+    },
+    "Choose picture files to open." : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開く写真ファイルを選択してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择要打开的照片文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請選擇要開啟的照片檔案。"
+          }
+        }
+      }
+    },
+    "Some items are not picture files." : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真ファイルではない項目があります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分项目不是照片文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分項目不是照片檔案。"
+          }
+        }
+      }
+    },
+    "Choose where each folder is now. Edits stay with their pictures." : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各フォルダの現在の場所を選択してください。編集内容は写真とともに保持されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择各文件夹的当前位置。编辑内容会随照片保留。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇各資料夾目前的位置。編輯內容會隨照片保留。"
+          }
+        }
+      }
+    },
+    "Open Photos…" : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真を開く…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开照片…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟照片…"
+          }
+        }
+      }
+    },
+    "Recent" : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近開いた写真"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近打开"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近開啟"
+          }
+        }
+      }
+    },
+    "Clear Recent?" : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近開いた写真を消去しますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清空最近打开记录？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除最近開啟的記錄？"
+          }
+        }
+      }
+    },
+    "Clear Recent" : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近開いた写真を消去"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清空最近打开"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除最近開啟"
+          }
+        }
+      }
+    },
+    "Your original photos and edits will be kept." : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "元の写真と編集内容は保持されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原片和编辑内容将予以保留。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原始照片和編輯內容將會保留。"
+          }
+        }
+      }
+    },
+    "No recent photos." : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近開いた写真はありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有最近打开的照片。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有最近開啟的照片。"
+          }
+        }
+      }
+    },
+    "Remove from Recent" : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近開いた写真から削除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从最近打开中移除"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從最近開啟中移除"
+          }
+        }
+      }
+    },
+    "Clear Recent…" : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近開いた写真を消去…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清空最近打开…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除最近開啟…"
+          }
+        }
+      }
+    },
+    "Last Edited" : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最終編集日時"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最后编辑时间"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最後編輯時間"
+          }
+        }
+      }
+    },
+    "Please open the original files from Finder." : {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finderから元のファイルを開いてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请从访达打开原始文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請從 Finder 開啟原始檔案。"
+          }
+        }
+      }
+    },
     "  ·  %@ of %@" : {
       "localizations" : {
         "ja" : {
@@ -5919,28 +6542,6 @@
         }
       }
     },
-    "Advance after rating" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "評価後に次の写真へ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "评分后自动前进"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "評分後自動前進"
-          }
-        }
-      }
-    },
     "Advanced" : {
       "localizations" : {
         "ja" : {
@@ -6817,28 +7418,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "白平衡已調到最接近中性灰的位置"
-          }
-        }
-      }
-    },
-    "Ascending" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "昇順"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "升序"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "升冪"
           }
         }
       }
@@ -9457,28 +10036,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請選擇在同一時刻拍攝的兩張照片。參考照片的時間保持不變。"
-          }
-        }
-      }
-    },
-    "Choose where each folder is now. Edits, ratings and albums stay with their pictures." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "各フォルダの現在の場所を選んでください。編集、レーティング、アルバムは写真に残ります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请选择每个文件夹现在所在的位置。编辑、评级和相册会随照片保留。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請選擇每個檔案夾現在所在的位置。編輯、評級和相簿會隨照片保留。"
           }
         }
       }
@@ -12695,28 +13252,6 @@
         }
       }
     },
-    "Delete Records…" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "記録を削除…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "删除记录…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "刪除記錄…"
-          }
-        }
-      }
-    },
     "Delete Repair" : {
       "localizations" : {
         "ja" : {
@@ -12977,28 +13512,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刪除⋯"
-          }
-        }
-      }
-    },
-    "Descending" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "降順"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "降序"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "降冪"
           }
         }
       }
@@ -24157,28 +24670,6 @@
         }
       }
     },
-    "Make a SpektraLab catalog, or open a catalog or a folder from the + menu below the sidebar." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SpektraLabカタログを作成するか、サイドバー下の＋メニューからカタログまたはフォルダを開いてください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新建一个 SpektraLab 目录，或从边栏下方的 + 菜单打开目录或文件夹。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新增一個 SpektraLab 目錄，或從側邊欄下方的 + 選單打開目錄或檔案夾。"
-          }
-        }
-      }
-    },
     "Make a picture of the table to share" : {
       "localizations" : {
         "ja" : {
@@ -26159,28 +26650,6 @@
         }
       }
     },
-    "No catalog yet" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "カタログはまだありません"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "还没有目录"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "還沒有目錄"
-          }
-        }
-      }
-    },
     "No combinations yet" : {
       "localizations" : {
         "ja" : {
@@ -26463,28 +26932,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未選擇影像"
-          }
-        }
-      }
-    },
-    "No images in this collection." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このコレクションにイメージはありません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此汇集中没有图像。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此彙集中沒有影像。"
           }
         }
       }

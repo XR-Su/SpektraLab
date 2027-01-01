@@ -55,7 +55,6 @@ struct MacInfoStrip: View {
 
     private var metadata: some View {
         HStack(spacing: MacMetric.pt(6)) {
-            MacMetadataPicker(field: .rating, images: selectedImages, compact: true)
             MacMetadataPicker(field: .color, images: selectedImages, compact: true)
         }
         .fixedSize()
@@ -140,7 +139,7 @@ struct MacInfoStrip: View {
                 let count = Text(countText).font(MacMetric.font(Self.size, .medium))
                     .foregroundStyle(Theme.text).fixedSize()
                 let compact = MacBatchDevelop.shared.isRunning
-                    && width - pad * 2 - MacMetric.pt(134) - batchRoom() < Self.textWidth(countText, .medium) + gap
+                    && width - pad * 2 - MacMetric.pt(32) - batchRoom() < Self.textWidth(countText, .medium) + gap
                 ViewThatFits(in: .horizontal) {
                     if let notice = MacLibraryActions.shared.notice {
                         Text(notice.line).fixedSize().font(MacMetric.font(Self.size)).foregroundStyle(Theme.secondaryText)
@@ -230,9 +229,8 @@ struct MacInfoStrip: View {
                 ceil((s as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: size, weight: weight)]).width)
             }
             let name = w(image.fileName, .medium)
-            // Both menus stay present, including a neutral swatch for No Label. Reserve their hit
-            // areas before secondary text so a narrow canvas cannot hide its metadata controls.
-            let rated = MacMetric.pt(134)
+            // Reserve the colour-label menu before secondary text.
+            let rated = MacMetric.pt(32)
             let dot = MacMetric.pt(6) + MacMetric.pt(5)
             rating = image.rated
             // Develop with Defaults' part (`trailing`) is reserved before anything: it is kept whole.

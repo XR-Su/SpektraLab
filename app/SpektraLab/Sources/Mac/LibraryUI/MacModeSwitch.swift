@@ -15,7 +15,7 @@ enum WorkspaceMode: String, CaseIterable, Hashable {
 
     var title: String {
         switch self {
-        case .library: L("Library")
+        case .library: L("Recent")
         case .develop: L("Develop")
         case .edit: L("Edit")
         }

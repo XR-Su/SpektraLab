@@ -34,7 +34,7 @@ struct MacLibraryPage: View {
 
     var body: some View {
         let store = MacLibraryUI.store(model)
-        let rows = browser.visibleCaptures(store.images)
+        let rows = MacRecent.shared.rows(browser.visibleCaptures(store.images), library: library)
         let follow = browser.followID
         return presentations(window(store, rows), store)
             .task(id: follow) {
@@ -99,7 +99,6 @@ struct MacLibraryPage: View {
     /// are the shell's, mounted once for every mode.
     @ViewBuilder private func window(_ store: any MacLibraryData, _ rows: [MacImage]) -> some View {
         HStack(spacing: 0) {
-            if browser.sidebarShown { columnPane(store, rows) }
             // The grid has the window (`MacLibraryBrowser.fullGrid`): the viewer steps aside for it.
             if !browser.fullGrid { centrePane(rows) }
         }
@@ -130,7 +129,7 @@ struct MacLibraryPage: View {
                     .appEnvironment(model)
             }
             .fullScreenCover(isPresented: Binding(get: { browser.exportAsked }, set: { browser.exportAsked = $0 })) {
-                MacExportPage(store: store, images: store.images.filter { browser.selection.contains($0.id) }) { browser.exportAsked = false }
+                MacExportPage(store: store, images: MacRecent.shared.rows(store.images, library: library).filter { browser.selection.contains($0.id) }) { browser.exportAsked = false }
                     .interfaceScaled(.macPoints)
                     .appEnvironment(model)
             }
@@ -241,11 +240,8 @@ struct MacLibraryPage: View {
             HiddenKeyEquivalent(title: L("Remove"), key: .delete, enabled: choosing) {
                 guard !MacShortcutRegistry.shared.typing, !MacAppKitEdit.isKeyRepeat else { return }
                 let chosen = browser.picked(in: rows)
-                if store.tree.find(store.selectedCollectionID)?.kind == .trash {
-                    actions.askDiscard(chosen, store: store)
-                } else {
-                    actions.removeFromSpektraLab(chosen, frames: Set(chosen.compactMap { $0.develop?.frameID }), store: store)
-                }
+                MacRecent.shared.remove(chosen)
+                browser.selectNone()
             }
             // Esc: while a field is being edited it ends that (the owner, 2026-10-26); otherwise it lets
             // the selection go, as it always has.

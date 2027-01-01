@@ -30,12 +30,9 @@ spektrafilm's; SpektraLab is the engine's implementation on Metal and the Mac ap
   Back exposes a date onto the negative.
 - **Half-frame pairs.** Two frames on one frame's worth of 135, each with its own exposure, white
   balance and print.
-- **A library.** SpektraLab catalogs and sessions, with albums, variants, ratings and colour tags;
-  an import page fed by Finder or by pictures dragged onto the window; settings copied from one
-  picture and pasted onto many.
-- **Capture One catalogs and sessions, read-only.** SpektraLab reads a Capture One catalog through a
-  snapshot copy and a session as its folders, and never writes to either: no rating, no edit, no
-  file goes back. Edits stay SpektraLab's. There is no Lightroom catalog support.
+- **Recent photos.** Open or drag in photos without moving their originals. Recent is shared with
+  Develop and Edit and sorts by import or last edit; colour labels and batch export remain available.
+  Removing a Recent entry leaves the original and its edits intact. Existing catalogs and edits are kept.
 - **The Light Table.** Developed frames lie on a light pad at their true size, measured in
   millimetres, to be moved and turned.
 - **Export.** JPEG, HEIF and PNG at 8 bits, TIFF at 16, in sRGB, Adobe RGB, Display P3 or ProPhoto

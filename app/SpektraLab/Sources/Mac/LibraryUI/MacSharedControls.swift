@@ -31,17 +31,20 @@ struct MacSharedControls: View {
     var crop: (() -> Void)? = nil
     var cropping = false
     var cropEnabled = true
+    var showColumnToggle = true
 
     var body: some View {
         HStack(spacing: MacMetric.pt(8)) {
-            Button(action: toggleColumn) {
-                Image(systemName: "sidebar.left").font(MacMetric.font(14)).foregroundStyle(Theme.secondaryText)
-                    .frame(width: MacMetric.pt(26), height: MacMetric.pt(22)).contentShape(Rectangle())
+            if showColumnToggle {
+                Button(action: toggleColumn) {
+                    Image(systemName: "sidebar.left").font(MacMetric.font(14)).foregroundStyle(Theme.secondaryText)
+                        .frame(width: MacMetric.pt(26), height: MacMetric.pt(22)).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(L("Sidebar"))
+                .accessibilityLabel(L("Sidebar"))
+                .accessibilityIdentifier("mac.bar.column")
             }
-            .buttonStyle(.plain)
-            .help(L("Sidebar"))
-            .accessibilityLabel(L("Sidebar"))
-            .accessibilityIdentifier("mac.bar.column")
             // The library's viewer and the develop page's browser are the same split: on, the picture has
             // a browser beside it; off, the picture has the window.
             Button { browser.viewerShown.toggle() } label: { MacViewerGlyph(on: browser.viewerShown) }
@@ -104,16 +107,23 @@ struct MacSharedControls: View {
 struct MacSortControls: View {
     let store: any MacLibraryData
 
+    static func title(_ sort: RecentHistory.Sort) -> String {
+        switch sort {
+        case .imported: L("Date Imported")
+        case .edited: L("Last Edited")
+        }
+    }
+
     var body: some View {
         HStack(spacing: MacMetric.pt(4)) {
             Menu {
-                Picker(L("Sort"), selection: Binding(get: { store.query.sort }, set: { s in change { $0.sort = s } })) {
-                    ForEach(MacImageQuery.Sort.allCases, id: \.self) { Text(MacWords.sort($0)).tag($0) }
+                Picker(L("Sort"), selection: Binding(get: { MacRecent.shared.history.sort }, set: { MacRecent.shared.setSort($0) })) {
+                    ForEach(RecentHistory.Sort.allCases, id: \.self) { Text(Self.title($0)).tag($0) }
                 }
                 .pickerStyle(.inline)
             } label: {
                 HStack(spacing: MacMetric.pt(4)) {
-                    Text(MacWords.sort(store.query.sort)).font(MacMetric.font(12, .medium)).fixedSize()
+                    Text(Self.title(MacRecent.shared.history.sort)).font(MacMetric.font(12, .medium)).fixedSize()
                     Image(systemName: "chevron.up.chevron.down").font(MacMetric.font(9, .semibold))
                 }
                 .foregroundStyle(Theme.text)
@@ -124,21 +134,6 @@ struct MacSortControls: View {
             .menuIndicator(.hidden)
             .fixedSize()
             .accessibilityLabel(L("Sort"))
-            Button { change { $0.descending.toggle() } } label: {
-                Image(systemName: store.query.descending ? "arrow.down" : "arrow.up")
-                    .font(MacMetric.font(12, .semibold)).foregroundStyle(Theme.secondaryText)
-                    .frame(width: MacMetric.pt(22), height: MacMetric.pt(22)).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .help(store.query.descending ? L("Descending") : L("Ascending"))
-            .accessibilityLabel(store.query.descending ? L("Descending") : L("Ascending"))
         }
-    }
-
-    /// The store's query, changed and applied — one row of the order, in either mode.
-    private func change(_ edit: (inout MacImageQuery) -> Void) {
-        var q = store.query
-        edit(&q)
-        Task { await store.apply(q) }
     }
 }

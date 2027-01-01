@@ -5,17 +5,15 @@
 //  Writes `<dir>/report.json`, every step timed, and draws the page to `<dir>/<language>-<size>-<section>.png`
 //  (its own view, as the window holds it: a presented page is not in `--capture-window`'s picture):
 //
-//  A. **Every way in opens this page**: ⌘,'s own action (`SettingsRequest.openFromMenu`, what
-//     `AppMenuCommands`' item calls), and the Mac library's "+" › Settings and › Sources (the very closures
-//     the sidebar's two items call, handed here as the sidebar appears). Each must show the Mac page
-//     (never the window's `SettingsScreen`) on its section: General, General, Library (Sources until 2.5.0).
+//  A. **Settings opens**: ⌘,'s own action (`SettingsRequest.openFromMenu`, what `AppMenuCommands`' item calls)
+//     shows the Mac page on General.
 //  B. **Every Settings item is shown**: each one `MacSettingsCoverage.table` says is shown must have been
 //     shown on its section (the page's views note what they stand for as they appear, `macSettingsItem`).
 //  C. **The three storage budgets**: each control's own setter (`MacSettingsStorage.budgets`) moved to
 //     another choice must change `AppSettings`' value (and the library's report's, for the two it holds),
 //     and is put back after; the values at the end must be the values at the start.
-//  D. **Sources lists the Mac library's sources**: a scratch folder of one picture is opened as a source
-//     (`MacLibraryData.open`), and every source of the store must be drawn on the Sources section; the
+//  D. **Sources lists the Mac library's external sources**: a scratch folder of one picture is opened as a source
+//     (`MacLibraryData.open`), and every external source must be drawn while Recent's private catalog is hidden; the
 //     scratch source is removed after, and the selected source selected again.
 //  E. **The pictures**: every section in all four languages, at the window's least size
 //     (847 × 539 Mac points) and a large one (1,440 × 900).
@@ -152,12 +150,8 @@ enum MacSettingsCheck {
 
         // ---- A. Every way in. ----
         var t0 = ContinuousClock.now
-        let sidebar = await until(30) { plusMenu != nil }
-        r.check(sidebar, "the Mac library's sidebar is up and its \"+\" items are reachable")
         let ways: [(String, () -> Void, MacSettingsSection)] = [
             ("⌘, (AppMenuCommands' Settings item)", { SettingsRequest.openFromMenu(model.router) }, .general),
-            ("the library's \"+\" › Settings", { plusMenu?.settings() }, .general),
-            ("the library's \"+\" › Library Settings", { plusMenu?.sources() }, .library),
         ]
         var opened: [[String: Any]] = []
         for (i, way) in ways.enumerated() {
@@ -225,6 +219,10 @@ enum MacSettingsCheck {
         select?(.storage)
         try? await Task.sleep(for: .milliseconds(500))
         var budgets: [[String: Any]] = []
+        let args = CommandLine.arguments
+        let defaults = args.firstIndex(of: "--defaults-suite").flatMap { i in
+            i + 1 < args.count ? UserDefaults(suiteName: args[i + 1]) : nil
+        } ?? .standard
         for b in MacSettingsStorage.budgets(model) {
             let before = b.kept(), heldBefore = b.held()
             let other = b.choices.first { $0 > before } ?? b.choices.first { $0 != before } ?? before
@@ -232,10 +230,10 @@ enum MacSettingsCheck {
             try? await Task.sleep(for: .milliseconds(200))
             let keptAfter = b.kept(), heldAfter = b.held()
             let key = "settings." + (b.id == "fullRenders" ? "fullRenderCacheLimit" : b.id + "Limit")
-            let savedAfter = (UserDefaults.standard.object(forKey: key) as? NSNumber)?.int64Value
+            let savedAfter = (defaults.object(forKey: key) as? NSNumber)?.int64Value
             b.set(before)
             try? await Task.sleep(for: .milliseconds(200))
-            let restored = b.kept(), savedRestored = (UserDefaults.standard.object(forKey: key) as? NSNumber)?.int64Value
+            let restored = b.kept(), savedRestored = (defaults.object(forKey: key) as? NSNumber)?.int64Value
             budgets.append(["budget": b.id, "before": before, "held_before": heldBefore, "set_to": other, "settings_after": keptAfter,
                             "report_after": heldAfter, "defaults_after": savedAfter ?? -1, "restored": restored,
                             "defaults_restored": savedRestored ?? -1])
@@ -276,7 +274,9 @@ enum MacSettingsCheck {
         let listed = store.sources.map { ["id": $0.id.uuidString, "kind": $0.kind.rawValue, "name": $0.name, "drawn": sources.contains($0.id)] as [String: Any] }
         // No app library source on the Mac since the library became catalogs (2026-10-24): the scratch folder at least.
         r.check(added.map { a in store.sources.contains { $0.id == a.id } } == true, "D: the store lists the scratch folder (\(store.sources.count) sources)")
-        r.check(store.sources.allSatisfy { sources.contains($0.id) }, "D: every source of the Mac library is drawn on Sources")
+        r.check(store.sources.filter { !MacRecent.shared.owns($0) }.allSatisfy { sources.contains($0.id) } &&
+                store.sources.filter { MacRecent.shared.owns($0) }.allSatisfy { !sources.contains($0.id) },
+                "D: external sources are drawn and Recent's private catalog is hidden")
         r.check(added.map { sources.contains($0.id) } == true, "D: the scratch folder's source is drawn")
         snapshot("sources-with-folder", out: out)
 
@@ -568,8 +568,8 @@ enum MacSettingsCheck {
                 r.check(reopened.id == managed.id, "I: a moved managed catalog keeps its source ID")
                 r.check(again == frame && kept?.edit.params.exposureCompensationEV == 1,
                         "I: a moved managed picture carries its original edited frame")
-                r.check(kept?.picture.fileURL?.path.hasPrefix(newRoot.appending(path: "Originals").path + "/") == true,
-                        "I: the edited frame opens its original in the moved catalog")
+                r.check(kept?.picture.fileURL?.resolvingSymlinksInPath().path.hasPrefix(newRoot.appending(path: "Originals").resolvingSymlinksInPath().path + "/") == true,
+                        "I: the edited frame opens its original in the moved catalog (\(kept?.picture.fileURL?.path ?? "none"), expected \(newRoot.appending(path: "Originals").path))")
                 r.step("I: a moved managed catalog", 0, ["sameSource": reopened.id == managed.id, "sameFrame": again == frame])
                 store.remove(source: reopened.id)
                 if reopened.id != managed.id { store.remove(source: managed.id) }
@@ -608,6 +608,10 @@ enum MacSettingsCheck {
                                              "after": store.sources.map(\.id.uuidString)])
         r.check(store.sources.map(\.id) == sourcesBefore, "D: the sources are as they were after (\(store.sources.count))")
         await close(model)
+        if MacRecent.shared.ready {
+            let restored = await until(30) { store.selectedSource.map { MacRecent.shared.owns($0) } == true }
+            r.check(restored, "D: closing Settings restores Recent")
+        }
 
         let endLimits = [settings.workingCopiesLimit, settings.previewCopiesLimit, settings.fullRenderCacheLimit]
         r.check(endLimits == startLimits, "the budgets at the end are the budgets at the start")

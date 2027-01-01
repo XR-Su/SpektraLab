@@ -180,7 +180,7 @@ struct MacLocatePage: View {
                 .padding(.bottom, MacMetric.pt(8))
             Text(header).font(MacMetric.font(13)).monospacedDigit().foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(L("Choose where each folder is now. Edits, ratings and albums stay with their pictures."))
+            Text(L("Choose where each folder is now. Edits stay with their pictures."))
                 .font(MacMetric.font(13)).foregroundStyle(Theme.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, MacMetric.pt(2))

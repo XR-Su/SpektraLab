@@ -5,8 +5,8 @@
 //  use: the library is `model.macLibrary` (`CatalogSourcesStore`, MAC-LIBRARY-DATA.md §2), a frame's
 //  edit is changed by `AppServices.change` (through its develop page's session when one is open, which
 //  also asks the develop), an export is a `MacExportRun` batch over the window's `ExportService`. So
-//  nothing an agent does is a second way of doing it, and the window shows it as it happens: a listing
-//  selects what it lists.
+//  nothing an agent does is a second way of doing it. An agent's source selection is retained for its
+//  next call; the window returns to Recent after the call.
 //
 //  The rules, in order, for every call:
 //  1. **Access** (`AppSettings.agentAccess`, Settings › General › Agents), read now: off refuses
@@ -32,23 +32,32 @@ import Foundation
 struct AgentExecutor {
     let model: AppServices
     private var store: CatalogSourcesStore { model.macLibrary }
+    /// The agent's selected source survives returning the window to Recent after each call.
+    private static var agentSourceID: MacSource.ID?
 
     static let accessOff = "Agent access is off: turn it on in Settings › General › Agents"
 
     /// One call as the socket hands it: the reply object (`ok`, then `result`, or `refused` and `error`).
     func reply(_ name: String, _ arguments: JSONValue?) async -> JSONValue {
+        let query = store.query
+        let response: JSONValue
         do {
             let result = try await run(name, arguments)
             Log.note(.app, "agent call", ["tool": name, "ok": true])
-            return ["ok": true, "result": result]
+            response = ["ok": true, "result": result]
         } catch let e as AgentError {
             Log.note(.app, "agent call", ["tool": name, "ok": false, "refused": e.isRefusal])
-            return ["ok": false, "refused": .bool(e.isRefusal), "error": .string(e.description)]
+            response = ["ok": false, "refused": .bool(e.isRefusal), "error": .string(e.description)]
         } catch {
             let e = Self.classify(error)
             Log.note(.app, "agent call", ["tool": name, "ok": false, "refused": e.isRefusal])
-            return ["ok": false, "refused": .bool(e.isRefusal), "error": .string(e.description)]
+            response = ["ok": false, "refused": .bool(e.isRefusal), "error": .string(e.description)]
         }
+        if MacRecent.shared.ready {
+            await MacRecent.shared.activate(store)
+            if store.query != query { await store.apply(query); await store.loadAll() }
+        }
+        return response
     }
 
     /// The library's own errors as an agent's: what the caller can fix is a refusal.
@@ -78,6 +87,11 @@ struct AgentExecutor {
         }
         // The library is lazy until a view starts it; a hidden launch may have shown none yet.
         if !["list_stocks", "list_recipes", "list_luts"].contains(name) { await store.start() }
+        if !["list_sources", "list_stocks", "list_recipes", "list_luts"].contains(name),
+           let id = Self.agentSourceID, store.selectedSourceID != id,
+           store.sources.contains(where: { $0.id == id }) {
+            await store.select(source: id)
+        }
         switch name {
         case "list_sources": return listSources()
         case "open_source": return try await openSource(a)
@@ -86,7 +100,6 @@ struct AgentExecutor {
         case "list_images": return try await listImages(a)
         case "import_images": return try await importImages(a)
         case "trash_images", "restore_images": return try await trash(a, name == "trash_images")
-        case "set_rating": return try await setRating(a)
         case "set_color_label": return try await setColorLabel(a)
         case "list_recipes": return listRecipes()
         case "export_images": return try await export(a)
@@ -122,7 +135,7 @@ struct AgentExecutor {
         return ["id": .string(s.id.uuidString), "name": .string(s.name), "kind": .string(Self.kindName(s.kind)),
                 "status": .string(status), "problem": problem, "image_count": s.imageCount.map { .number(Double($0)) } ?? .null,
                 "read_only": .bool(s.isReadOnly), "accepts_imports": .bool(s.acceptsImports),
-                "selected": .bool(s.id == store.selectedSourceID), "path": s.path.map(JSONValue.string) ?? .null]
+                "selected": .bool(s.id == (Self.agentSourceID ?? store.selectedSourceID)), "path": s.path.map(JSONValue.string) ?? .null]
     }
 
     private static func kindName(_ k: MacSource.Kind) -> String {
@@ -144,7 +157,8 @@ struct AgentExecutor {
             }
             return s
         }
-        guard let s = store.selectedSource, s.kind != .appLibrary else {
+        let chosen = Self.agentSourceID.flatMap { id in store.sources.first { $0.id == id } } ?? store.selectedSource
+        guard let s = chosen, s.kind != .appLibrary else {
             throw AgentError.refused("No source is selected: name one (list_sources), or open_source first.")
         }
         return s
@@ -162,6 +176,7 @@ struct AgentExecutor {
         guard now.status == .ready else {
             throw AgentError.failed("\(now.name) could not be opened" + (store.activity.problem.map { ": \($0)" } ?? "."))
         }
+        Self.agentSourceID = now.id
         return now
     }
 
@@ -174,6 +189,7 @@ struct AgentExecutor {
             let url = try Self.absolute(path, "path")
             guard FileManager.default.fileExists(atPath: url.path) else { throw AgentError.refused("Nothing is at \(url.path).") }
             let s = try await store.open(url)
+            Self.agentSourceID = s.id
             return ["source": sourceJSON(store.sources.first { $0.id == s.id } ?? s)]
         default:
             throw AgentError.refused("open_source needs one of id or path.")
@@ -189,6 +205,7 @@ struct AgentExecutor {
             throw AgentError.refused("No folder at \(folder.path).")
         }
         let s = session ? try await store.newSession(named: name, in: folder) : try await store.newCatalog(named: name, in: folder)
+        Self.agentSourceID = s.id
         return ["source": sourceJSON(store.sources.first { $0.id == s.id } ?? s)]
     }
 
@@ -239,7 +256,6 @@ struct AgentExecutor {
         // a tick the person left in the window.
         var q = store.query.cleared
         q.text = a["text"]?.string ?? ""
-        if let r = a["min_rating"]?.number, r > 0 { q.minimumRating = Int(r) }
         if case .array(let names)? = a["color_labels"] {
             q.colorLabels = Set(names.compactMap { $0.string.flatMap(Self.colourLabel)?.rawValue })
         }
@@ -265,7 +281,7 @@ struct AgentExecutor {
         case .notDeveloped?: state = "not_developed"
         }
         return ["id": .string(Self.idText(i.id)), "file_name": .string(i.fileName), "path": .string(i.url.path),
-                "kind": .string(i.kind.rawValue), "rating": .number(Double(i.rating)),
+                "kind": .string(i.kind.rawValue),
                 "color_label": .string(Self.colourName(i.colorLabel)), "captured": i.capturedLocal.map(JSONValue.string) ?? .null,
                 "trashed": .bool(i.isTrashed), "offline": .bool(i.isOffline),
                 "film": i.develop?.film.map(JSONValue.string) ?? .null, "paper": i.develop?.paper.map(JSONValue.string) ?? .null,
@@ -376,17 +392,6 @@ struct AgentExecutor {
             count += g.images.count
         }
         return [trashed ? "trashed" : "restored": .number(Double(count))]
-    }
-
-    private func setRating(_ a: [String: JSONValue]) async throws -> JSONValue {
-        let rating = a["rating"]?.number.map { Int($0) }
-        let groups = bySource(try await pictures(imageArgs(a)))
-        for g in groups {
-            // null hands a Capture One row back to Capture One's own value; anywhere else there is none to hand back to.
-            let r = rating ?? (g.source.kind == .captureOneCatalog ? nil : 0)
-            try await store.setRating(r, for: g.images.map(\.id))
-        }
-        return ["rated": .number(Double(groups.reduce(0) { $0 + $1.images.count })), "rating": rating.map { .number(Double($0)) } ?? .null]
     }
 
     private func setColorLabel(_ a: [String: JSONValue]) async throws -> JSONValue {

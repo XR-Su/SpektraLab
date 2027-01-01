@@ -509,8 +509,7 @@ enum MacHistoryPageCheck {
         }
         await library(model)
 
-        // ⌘V (Edit › Paste) on the grid, two chosen: two pictures of a scratch catalog (the app library's own frames
-        // are no catalog's once its move was put off), never opened, as `MacClipboardCheck` lays them out.
+        // ⌘V (Edit › Paste) on the Recent grid, two scratch pictures, never opened.
         var settings = source.edit
         settings.params.exposureCompensationEV = -0.7
         let store = model.macLibrary
@@ -522,14 +521,11 @@ enum MacHistoryPageCheck {
         try? fm.createDirectory(at: card, withIntermediateDirectories: true)
         guard let file = source.developSource ?? source.picture.fileURL else { r.check(false, "R: the paste's fixture file"); return }
         for n in ["P1.jpg", "P2.jpg"] { try? fm.copyItem(at: file, to: card.appending(path: n)) }
-        do {
-            let cat = try await store.newCatalog(named: "History", in: work)
-            try await store.addFolder(card, to: cat.id)
-        } catch { r.check(false, "R: a scratch catalog for ⌘V (\(error))"); return }
-        _ = await until(30) { store.images.count == 2 }
-        await store.select(collection: store.tree.defaultSelection)
-        _ = await until(30) { store.images.count == 2 }
-        let rows = store.images
+        await MacRecent.shared.start(store)
+        await MacRecent.shared.add([card.appending(path: "P1.jpg"), card.appending(path: "P2.jpg")], store: store)
+        let paths = Set(["P1.jpg", "P2.jpg"].map { card.appending(path: $0).standardizedFileURL.path })
+        _ = await until(30) { store.images.filter { paths.contains($0.url.standardizedFileURL.path) }.count == 2 }
+        let rows = MacRecent.shared.rows(store.images, library: model.library).filter { paths.contains($0.url.standardizedFileURL.path) }
         r.note("R: the grid", ["images": rows.count, "chosen": rows.map(\.fileName)])
         model.library.clipboard = SettingsClip(groups: [.filmExposure], settings: settings, sourceName: source.fileName)
         MacLibraryBrowser.shared.selection = Set(rows.map(\.id))
@@ -537,11 +533,11 @@ enum MacHistoryPageCheck {
         await pause(0.6)
         let sent = MacEditCommands.edit(#selector(UIResponder.paste(_:)))
         _ = await until(20) {
-            let ids = store.images.compactMap { $0.develop?.frameID }
+            let ids = store.images.filter { paths.contains($0.url.standardizedFileURL.path) }.compactMap { $0.develop?.frameID }
             return ids.count == 2 && ids.allSatisfy { model.library.frame($0)?.edit.params.exposureCompensationEV == -0.7 }
         }
         await model.history.drained()
-        let made = store.images.compactMap { $0.develop?.frameID }
+        let made = store.images.filter { paths.contains($0.url.standardizedFileURL.path) }.compactMap { $0.develop?.frameID }
         r.check(sent && rows.count == 2 && made.count == 2, "R: ⌘V reaches the grid's two chosen pictures (sent \(sent), \(rows.count) rows, \(made.count) frames)")
         for (i, id) in made.enumerated() { await one(id, after: 0, .paste, .paste(from: source.fileName), "⌘V on the grid (\(i + 1))") }
         MacLibraryBrowser.shared.selection = []

@@ -559,6 +559,9 @@ FORMATS = [
      "writer": "Mac/Library/CatalogSourcesStore.swift", "roots": ["CatalogSourcesStore.Registry"],
      "note": "The Mac library's sources (catalogs, sessions, folders, Capture One links). An unreadable "
              "list is set aside beside itself, never overwritten."},
+    {"id": "Recent/history.json", "class": "disk", "where": "<root>/Recent/history.json",
+     "writer": "Mac/Library/MacRecent.swift", "roots": ["RecentHistory"],
+     "note": "Recent membership, import dates, sort choice, and a recoverable original-location change."},
     {"id": "MacLibrary/pairs.json", "class": "disk", "where": "<root>/MacLibrary/pairs.json",
      "writer": "Mac/Library/MacPairRows.swift", "roots": ["CatalogSourcesStore.PairRecord"],
      "note": "Where each half-frame pair's catalog row went."},
@@ -1481,7 +1484,7 @@ def apply_rename_map(path):
 
 # What the baseline holds: the person's own files, the engine's and spklib-host's messages, the defaults.
 BASELINE_FORMATS = {
-    "library.json", "MacLibrary/sources.json", "MacLibrary/pairs.json", "MacLibrary/moved.json", ".spektrapair",
+    "library.json", "Recent/history.json", "MacLibrary/sources.json", "MacLibrary/pairs.json", "MacLibrary/moved.json", ".spektrapair",
     "look-presets.json", "edit-presets.json", "LUTs/index.json", "export-recipes.json", "print-recipes.json", "lighttable.json", "defaults:scheduler.costCorrections.v1",
     "Watermarks/index.json", "watermarks.json", "repairs.json",
     "UserDefaults", "UserDefaults raw values", "engine-wire", "spklib-host",

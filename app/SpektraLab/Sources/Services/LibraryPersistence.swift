@@ -34,7 +34,7 @@ struct StoredFrame: Codable {
             original = "original", assetIdentifier = "assetIdentifier", picture = "picture",
             originalPicture = "originalPicture", developed = "developed", isFavourite = "isFavourite", edit = "edit",
             importedAt = "importedAt", pair = "pair", double = "double", shotHere = "shotHere", cameraCropRead = "cameraCropRead",
-            cameraCropReadVersion = "cameraCropReadVersion", variant = "variant"
+            cameraCropReadVersion = "cameraCropReadVersion", variant = "variant", editedAt = "editedAt"
     }
     enum Picture: Codable {
         /// The keys as they are written: a case's name and its labels are keys, and must not move with a rename.
@@ -67,6 +67,8 @@ struct StoredFrame: Codable {
     var isFavourite: Bool
     var edit: FrameEdit
     var importedAt: Date
+    /// Absent before this branch recorded edit times.
+    var editedAt: Date? = nil
     /// A half-frame pair's piece. Absent for a photograph, and in a library
     /// written before 2026-10-09.
     var pair: HalfFramePair? = nil
@@ -128,7 +130,7 @@ struct StoredFrame: Codable {
         original = f.original; assetIdentifier = f.assetIdentifier
         picture = Self.picture(f.picture); originalPicture = f.originalPicture.map(Self.picture)
         developed = f.developed.map { Developed(picture: Self.picture($0.picture), size: $0.size, stamp: $0.stamp) }
-        isFavourite = f.isFavourite; edit = f.edit; importedAt = f.importedAt
+        isFavourite = f.isFavourite; edit = f.edit; importedAt = f.importedAt; editedAt = f.editedAt
         pair = f.pair; double = f.double; shotHere = f.shotHere; cameraCropRead = f.cameraCropRead
         cameraCropReadVersion = f.cameraCropReadVersion
         variant = f.variant
@@ -144,6 +146,7 @@ struct StoredFrame: Codable {
                      edit: edit, importedAt: importedAt, pair: pair, double: double, shotHere: shotHere, cameraCropRead: cameraCropRead)
         f.cameraCropReadVersion = cameraCropReadVersion
         f.variant = variant
+        f.editedAt = editedAt
         return f
     }
 }
@@ -203,6 +206,7 @@ struct StoredLibrary: Codable {
 /// drop their `variant` at its next save and the picture would show another variant's edit.
 @MainActor
 final class LibraryPersistence {
+    private let writeGate = LibraryWriteGate()
     static let fileName = "library.json"
     let url: URL
     /// The double exposures' own file (`LibraryShelf.doublesURL`).
@@ -343,6 +347,7 @@ final class LibraryPersistence {
     func save(_ frames: [LibraryFrame], folders: [LinkedFolder] = [], selectedID: UUID?) {
         let url = self.url, doublesURL = self.doublesURL, variantsURL = self.variantsURL, layersURL = self.layersURL,
             watermarksURL = self.watermarksURL, repairsURL = self.repairsURL
+        let gate = writeGate, revision = gate.issue()
         pending?.cancel()
         // Unsaved for that second: a quit then writes it first (`AppServices.settleForQuit`, on entering the
         // background, which a Catalyst quit passes through: `flush`, `saveNow`).
@@ -350,9 +355,11 @@ final class LibraryPersistence {
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled, let self else { return }
             let stored = self.stored(frames, folders: folders, selectedID: selectedID)
-            await Task.detached(priority: .utility) {
-                Self.write(stored, to: url, doublesTo: doublesURL, variantsTo: variantsURL, layersTo: layersURL,
-                           watermarksTo: watermarksURL, repairsTo: repairsURL)
+            _ = await Task.detached(priority: .utility) {
+                gate.run(revision) {
+                    Self.write(stored, to: url, doublesTo: doublesURL, variantsTo: variantsURL, layersTo: layersURL,
+                               watermarksTo: watermarksURL, repairsTo: repairsURL)
+                }
             }.value
         }
     }
@@ -363,10 +370,14 @@ final class LibraryPersistence {
     /// ended in that second came back with the removed frames and none of
     /// their pictures.
     func saveNow(_ frames: [LibraryFrame], folders: [LinkedFolder] = [], selectedID: UUID?) {
+        let revision = writeGate.issue()
         pending?.cancel()
         pending = nil
-        Self.write(stored(frames, folders: folders, selectedID: selectedID), to: url, doublesTo: doublesURL, variantsTo: variantsURL,
-                   layersTo: layersURL, watermarksTo: watermarksURL, repairsTo: repairsURL)
+        let snapshot = stored(frames, folders: folders, selectedID: selectedID)
+        writeGate.run(revision) {
+            Self.write(snapshot, to: url, doublesTo: doublesURL, variantsTo: variantsURL,
+                       layersTo: layersURL, watermarksTo: watermarksURL, repairsTo: repairsURL)
+        }
     }
 
     /// What is written, split by file (`LibraryShelf.split`): the photographs, pairs and every image's primary variant

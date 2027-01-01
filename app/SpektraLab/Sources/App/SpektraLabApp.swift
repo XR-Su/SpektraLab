@@ -37,8 +37,6 @@ struct SpektraLabApp: App {
             // The Mac's Edit menu: ⌘C and ⌘V are Copy and Paste Settings where no field has the keys
             // (MacEditCommands.swift).
             MacEditCommands()
-            // The Image menu: New, Clone and Delete Variant (Mac/LibraryUI/MacVariantActions.swift).
-            MacImageMenu(model: model)
         }
         // Locate Missing Originals, the one other window (Mac/LibraryUI/MacLocateWindow.swift). A file opened from Finder is
         // never its.

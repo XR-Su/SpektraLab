@@ -74,7 +74,7 @@ struct AgentSelfTest {
         let names = AgentTools.all.map(\.name)
         expect(Set(names).count == names.count, "every tool has its own name")
         for want in ["list_sources", "open_source", "create_catalog", "create_session", "list_collections", "list_images",
-                     "import_images", "trash_images", "restore_images", "set_rating", "set_color_label", "export_images",
+                     "import_images", "trash_images", "restore_images", "set_color_label", "export_images",
                      "get_develop", "set_decode", "set_develop", "set_edit", "set_geometry", "render_preview", "list_stocks", "list_luts"] {
             expect(names.contains(want), "the table has \(want)")
         }
@@ -101,14 +101,10 @@ struct AgentSelfTest {
         expect(refusal("nope", [:])?.contains("No tool named nope") == true, "an unknown tool is refused")
         expect(refusal("list_sources", ["x": 1])?.contains("takes no argument x") == true, "an unknown key is refused")
         expect(refusal("list_sources", [1]) != nil, "arguments that are not an object are refused")
-        expect(refusal("set_rating", ["images": ["a"]])?.contains("needs rating") == true, "a missing key is refused")
-        expect(refusal("set_rating", ["images": ["a"], "rating": 3]) == nil, "a rating of 3 is taken")
-        expect(refusal("set_rating", ["images": ["a"], "rating": .null]) == nil, "a null rating is taken")
-        expect(refusal("set_rating", ["images": ["a"], "rating": 6])?.contains("at most 5") == true, "a rating of 6 is refused")
-        expect(refusal("set_rating", ["images": ["a"], "rating": 2.5])?.contains("integer") == true, "a rating of 2.5 is refused")
-        expect(refusal("set_rating", ["images": ["a"], "rating": "3"]) != nil, "a rating in words is refused")
-        expect(refusal("set_rating", ["images": [], "rating": 3])?.contains("at least 1") == true, "no pictures is refused")
-        expect(refusal("set_rating", ["images": [3], "rating": 3])?.contains("[0]") == true, "a picture id that is a number is refused")
+        expect(refusal("set_rating", ["images": ["a"], "rating": 3])?.contains("No tool named set_rating") == true,
+               "rating is not an agent operation")
+        expect(refusal("list_images", ["min_rating": 3])?.contains("takes no argument min_rating") == true,
+               "rating is not an agent filter")
         expect(refusal("set_color_label", ["images": ["a"], "color": "purple"]) == nil, "purple is a label")
         expect(refusal("set_color_label", ["images": ["a"], "color": .null]) == nil, "a null label is taken")
         expect(refusal("set_color_label", ["images": ["a"], "color": "teal"])?.contains("one of") == true, "teal is not a label")
@@ -297,7 +293,7 @@ struct AgentSelfTest {
         expect(reply(#"{"jsonrpc":"2.0","id":5,"method":"resources/list"}"#)?["error"]?["code"] == -32601, "an unknown method is not found")
         expect(reply(#"{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{}}"#)?["error"]?["code"] == -32602, "a call with no name is refused")
         let bad = reply(#"{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"set_rating","arguments":{"images":["a"],"rating":9}}}"#)
-        expect(bad?["result"]?["isError"] == true && bad?["result"]?["content"]?.text().contains("Refused: set_rating: rating must be at most 5") == true,
+        expect(bad?["result"]?["isError"] == true && bad?["result"]?["content"]?.text().contains("No tool named set_rating") == true,
                "a malformed call is a refused result, made without the app")
         let away = reply(#"{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"list_sources","arguments":{}}}"#)
         expect(away?["result"]?["isError"] == true && away?["result"]?["content"]?.text().contains("Failed: ") == true,

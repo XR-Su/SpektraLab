@@ -139,6 +139,8 @@ struct LibraryFrame: Identifiable, Equatable, Sendable {
     var isFavourite = false
     var edit = FrameEdit.default
     var importedAt: Date
+    /// Last actual edit action, independent of opening, rendering and import. Older frames have no date.
+    var editedAt: Date? = nil
     /// **A half-frame pair** (`HalfFramePair`): this item is a piece of film
     /// with two of the library's frames on it, not a photograph. Its `edit` is
     /// the pair's own look — one film, one paper, one enlarger; `originalSize`

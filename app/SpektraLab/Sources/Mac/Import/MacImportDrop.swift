@@ -96,9 +96,6 @@ enum MacImportDrop {
         guard accepts(router) else { discard(picks.urls); return }
         let browser = MacLibraryBrowser.shared
         browser.droppedPicks = browser.droppedPicks.map { $0.adding(picks) } ?? picks
-        // A new request if none (a page being taken down is not one); open, the page adds them (`onChange`);
-        // asked, not yet up, it takes them as it appears.
-        browser.importAsked = true
     }
 
     /// A drop not taken by the page that closes: let go, with any temporary copies.

@@ -620,9 +620,10 @@ SpektraLab mcp                    a Model Context Protocol server, newline-delim
   whole in the client and again in the app, and what needs the library (the pictures, the film and the
   paper) is checked before the first change. `list_sources`, `open_source`, `create_catalog`,
   `create_session`, `list_collections`, `list_images`, `import_images`, `trash_images`,
-  `restore_images`, `set_rating`, `set_color_label`, `list_recipes`, `export_images`, `list_stocks`,
+  `restore_images`, `set_color_label`, `list_recipes`, `export_images`, `list_stocks`,
   `list_luts`, `get_develop`, `set_decode`, `set_develop`, `set_edit`, `set_geometry`, `render_preview`.
-  A picture is `"<source id>/<image id>"`. A listing selects what it lists in the window. A film is
+  A picture is `"<source id>/<image id>"`. An agent retains its selected source between calls; after
+  each call the window returns to Recent. A film is
   loaded and a paper printed on as the strips do (`PAGES.md` §4 rules 8–9). No Light Table tools.
 - **Edits use `AppServices.change`** for history and Undo. `set_geometry` follows the crop pages:
   perspective is RAW Develop only, an active film edge holds Develop's aspect and stores the cut
@@ -636,7 +637,7 @@ SpektraLab mcp                    a Model Context Protocol server, newline-delim
   `include_base64: false` it returns metadata only. The temporary file is discarded in either case.
 - **Deletion is the catalog's Trash only.** `trash_images` and `restore_images` are `setTrashed`: no
   file moves. No tool moves a file to the system's Trash, empties a Trash, or removes a file or a
-  source; a Capture One source takes ratings and labels only (§7.13).
+  source; a Capture One source takes colour labels only (§7.13).
 - `tools/agent_selftest.swift` holds the table, the socket end to end over a stand-in app, and MCP's
   framing, without the app. `--export-check` exercises the real executor, including the preview's
   file safety, the last export result, and the crop rendered in the JPEG.

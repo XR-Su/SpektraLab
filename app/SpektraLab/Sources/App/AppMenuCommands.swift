@@ -13,19 +13,19 @@ struct AppMenuCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button(L("Import")) {
+            Button(L("Open Photos…")) {
                 guard model.router.cover == nil, model.router.sheets.isEmpty else { return }
                 guard !MacLibraryBrowser.shared.modal, MacShellPath.split(model.router.path).stacked.isEmpty else { return }
-                MacLibraryBrowser.shared.askImport(MacLibraryUI.store(model))
+                Task { await MacRecent.shared.choose(model.macLibrary) }
             }
-                .keyboardShortcut(MacShortcut.importKey, modifiers: MacShortcut.importModifiers)
+                .keyboardShortcut("o", modifiers: .command)
         }
         CommandGroup(replacing: .appSettings) {
             Button(L("Settings")) { SettingsRequest.openFromMenu(model.router) }
             .keyboardShortcut(",", modifiers: .command)
         }
         CommandMenu(L("Go")) {
-            Button(L("Library")) {
+            Button(L("Recent")) {
                 model.router.dismissAllSheets()
                 model.router.dismissCover()
                 model.router.home()

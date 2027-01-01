@@ -38,6 +38,7 @@ struct RootView: View {
         #if DEBUG
         .onAppear { MacDriver.startIfAsked(model: model) }               // the Mac: `--mac-drive` (Sources/Mac)
         .onAppear { MacLibraryCheck.startIfAsked(model: model) }         // the Mac: `--library-check <dir>` (Sources/Mac/Library)
+        .onAppear { MacRecentCheck.startIfAsked(model: model) }          // --recent-check: Recent, edits and relinking
         .onAppear { MacLibraryEntryCheck.startIfAsked(model: model) }    // --library-entry-check: picker dispatch and metadata persistence
         .onAppear { MacImportCheck.startIfAsked(model: model) }          // the Mac: `--import-check <dir>` (Sources/Mac/Import)
         .onAppear { MacImportDropCheck.startIfAsked(model: model) }      // the Mac: `--drop-check <dir>` (Sources/Mac/Import)
