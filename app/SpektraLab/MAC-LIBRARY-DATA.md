@@ -9,6 +9,14 @@ Reopening or rendering does not set it. The Recent page and the Develop/Edit bro
 removing an entry or clearing it does not remove a frame, its edit or the original. A missing original can
 be located again; the location change is journalled until the frame paths are verified on disk.
 
+Dragging original picture files onto Recent, Develop or Edit adds them by reference and opens the first
+readable picture in Develop. An already-known original reopens its existing frame and edit. Multiple
+valid files join Recent; invalid or temporary-only providers are reported, and no dropped photo is copied.
+The latest drop controls the open frame. Before switching, a typed value is committed and the current
+edit is saved; a save failure leaves the current photo in place. An unfinished crop is discarded only
+when the switch can proceed. Drops are refused while a modal dialog or export is active, and internal
+thumbnail drags retain their own targets.
+
 Old source registries, catalogs, variants and stored ratings are retained. Rating controls and agent rating
 operations are not offered on x-main; colour labels remain. The description below documents the underlying
 library/helper and its original catalog interface, not the branch's Recent interface.

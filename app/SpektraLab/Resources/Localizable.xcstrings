@@ -1,6 +1,48 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Drop to Open in Develop" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ドロップして現像で開く" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "松手后在冲洗中打开" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "放開後在沖洗中開啟" } }
+      }
+    },
+    "Choose readable picture files to open." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "読み取れる写真ファイルを選択してください。" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请选择可读取的照片文件。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "請選擇可讀取的照片檔案。" } }
+      }
+    },
+    "Some items are not readable picture files." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "読み取れない写真ファイルが含まれています。" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "部分项目不是可读取的照片文件。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "部分項目不是可讀取的照片檔案。" } }
+      }
+    },
+    "No readable original photo was provided. Open the original file from Finder." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "読み取れる元の写真がありません。Finderから元のファイルを開いてください。" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "没有可读取的原照片。请从访达中打开原文件。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "沒有可讀取的原始照片。請從 Finder 開啟原始檔案。" } }
+      }
+    },
+    "Some items could not be opened. Choose original photo files in Finder." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "開けない項目があります。Finderで元の写真ファイルを選択してください。" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "部分项目无法打开。请在访达中选择照片原文件。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "部分項目無法開啟。請在 Finder 中選擇原始照片檔案。" } }
+      }
+    },
+    "The current edit could not be saved or the photo could not be opened." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "現在の編集を保存できないか、写真を開けませんでした。" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法保存当前编辑，或无法打开照片。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "無法儲存目前的編輯，或無法開啟照片。" } }
+      }
+    },
     "No catalog yet" : {
       "localizations" : {
         "ja" : { "stringUnit" : { "state" : "translated", "value" : "カタログはまだありません" } },

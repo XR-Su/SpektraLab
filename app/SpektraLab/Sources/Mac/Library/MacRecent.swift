@@ -13,6 +13,7 @@ final class MacRecent {
     private var picking = false
     private var sourceID: MacSource.ID?
     private var started = false
+    @ObservationIgnored private var dropTail: Task<Void, Never>?
     private let folder = CatalogSourcesStore.root.appending(path: "Recent")
     private var historyURL: URL { folder.appending(path: "history.json") }
     private var catalogURL: URL { folder.appending(path: "Recent.spkcatalog") }
@@ -219,8 +220,9 @@ final class MacRecent {
         await add(urls, store: store)
     }
 
-    func add(_ urls: [URL], store: CatalogSourcesStore) async {
-        guard ready, !busy, let sourceID, let source = store.sources.first(where: { $0.id == sourceID }) else { return }
+    @discardableResult
+    func add(_ urls: [URL], store: CatalogSourcesStore, select: Bool = true) async -> MacImage? {
+        guard ready, !busy, let sourceID, let source = store.sources.first(where: { $0.id == sourceID }) else { return nil }
         busy = true
         defer { busy = false }
         do {
@@ -233,12 +235,13 @@ final class MacRecent {
             if store.selectedSourceID != sourceID { await store.select(source: sourceID) }
             let handle = try await store.handle(source)
             let items = await Task.detached(priority: .userInitiated) {
-                files.map { url -> LibraryClient.AddItem in
-                    let d = MacHeaders.read(url)
+                files.compactMap { url -> LibraryClient.AddItem? in
+                    guard let d = MacHeaders.readIfReadable(url) else { return nil }
                     return LibraryClient.AddItem(url: url, capturedLocal: d.capturedLocal, width: d.width, height: d.height,
                                                  cameraMake: d.cameraMake, cameraModel: d.cameraModel, lens: d.lens)
                 }
             }.value
+            guard !items.isEmpty else { throw MacLibraryError.notSupported(L("Choose readable picture files to open.")) }
             let result = try await store.client.add(handle, items, copy: false, recentImport: false)
             let accepted = result.results.filter { $0.error == nil && ($0.image != nil || $0.existing == true) }
                 .compactMap { $0.path.map { URL(fileURLWithPath: $0) } }
@@ -251,13 +254,75 @@ final class MacRecent {
             try save(next)
             await store.reload()
             await store.loadAll()
-            if let first = accepted.first, let row = store.images.first(where: { RecentHistory.key($0.url) == RecentHistory.key(first) && $0.isPrimaryVariant }) {
+            var row: MacImage?
+            if let first = accepted.first {
+                row = store.images.first(where: { RecentHistory.key($0.url) == RecentHistory.key(first) && $0.isPrimaryVariant })
+                if row == nil, let imageID = ids[RecentHistory.key(first)] {
+                    row = try? await store.detail(of: MacImage.ID(source: sourceID, image: imageID)).image
+                }
+            }
+            if select, let row {
                 MacLibraryBrowser.shared.selection = [row.id]
                 MacLibraryBrowser.shared.focus = row.id
             }
             let failures = result.results.compactMap(\.error)
             if !failures.isEmpty { problem = failures.joined(separator: "\n") }
             else if files.count != urls.count { problem = L("Some items are not picture files.") }
-        } catch { problem = error.localizedDescription }
+            else if items.count != files.count { problem = L("Some items are not readable picture files.") }
+            return row
+        } catch { problem = error.localizedDescription; return nil }
     }
+
+    /// Register every completed drop in order, but only the latest request may change the open frame.
+    func enqueueDrop(_ picks: MacImportDrop.Picks, model: AppServices) {
+        let previous = dropTail
+        dropTail = Task { [weak self, weak model] in
+            await previous?.value
+            guard let self, let model else { return }
+            while (self.busy || self.picking || (!self.ready && self.problem == nil)) && !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            guard self.ready, !Task.isCancelled else { return }
+            guard !picks.urls.isEmpty else {
+                if picks.request == MacImportDrop.latestRequest {
+                    self.problem = L("No readable original photo was provided. Open the original file from Finder.")
+                }
+                return
+            }
+            guard let row = await self.add(picks.urls, store: model.macLibrary, select: false) else { return }
+            if picks.unavailable > 0 {
+                self.problem = L("Some items could not be opened. Choose original photo files in Finder.")
+            }
+            guard picks.request == MacImportDrop.latestRequest else { return }
+            do {
+                let made = try await model.macLibrary.frames(for: [row.id], focus: row.id)
+                guard let frame = made.frames[row.id], picks.request == MacImportDrop.latestRequest,
+                      MacImportDrop.accepts(model.router, ignoreRecentAlert: true) else { return }
+                // A typed value belongs to the old frame; a crop is only a draft and is discarded after saving.
+                MacKeyFocus.commitEditing?.finish()
+                if MacShellPath.develop(model.router.path) != nil { try model.library.flushChecked() }
+                model.router.inlineCrop = nil
+                let current = MacShellBar.shared.develop
+                if current?.frameID == frame, MacShellPath.develop(model.router.path) != nil {
+                    current?.chooseSurface(.develop)
+                } else {
+                    MacDevelopWanted.surface = .develop
+                    MacDevelopCarry.shared.frames = [frame]
+                    model.router.toDevelop(frame)
+                }
+                let browser = MacLibraryBrowser.shared
+                browser.fullGrid = false
+                browser.lastOpened = row.id
+                browser.selection = [row.id]
+                browser.focus = row.id
+                browser.scrollTarget = row.id
+            } catch {
+                self.problem = L("The current edit could not be saved or the photo could not be opened.") + "\n" + error.localizedDescription
+            }
+        }
+    }
+
+    #if DEBUG
+    func waitForDrops() async { await dropTail?.value }
+    #endif
 }

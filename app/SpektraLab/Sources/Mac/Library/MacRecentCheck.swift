@@ -3,6 +3,7 @@
 import Foundation
 import ImageIO
 import UIKit
+import UniformTypeIdentifiers
 
 @MainActor
 enum MacRecentCheck {
@@ -57,10 +58,93 @@ enum MacRecentCheck {
                     let accepted = MacImportDrop.perform([NSItemProvider(object: two as NSURL)], router: model.router)
                     let dropped = await wait(60) { recent.history.entries.count == 2 }
                     check(accepted && dropped, "a dropped photo reaches Recent")
+                    let openedDrop = await wait(10) {
+                        guard let id = MacShellBar.shared.develop?.frameID,
+                              let url = model.library.frame(id)?.picture.fileURL else { return false }
+                        return RecentHistory.key(url) == RecentHistory.key(two)
+                    }
+                    check(openedDrop, "a dropped photo opens in Develop")
                     var rows = recent.rows(store.images, library: model.library)
                     check(rows.count == 2 && recent.history.entries.count == 2, "opening multiple originals lists each once")
                     check(FileManager.default.fileExists(atPath: one.path) && FileManager.default.fileExists(atPath: two.path),
                           "originals remain in their chosen locations")
+                    guard let secondFrame = MacShellBar.shared.develop?.frameID else {
+                        throw MacLibraryError.notSupported("The dropped photo did not open.")
+                    }
+                    model.change(secondFrame, as: .elsewhere, .agent) { $0.adjustments.brightness = 0.33 }
+                    let originalGeometry = model.library.frame(secondFrame)?.edit.geometry
+                    model.router.inlineCrop = InlineCrop(frameID: secondFrame, target: .source)
+                    _ = MacImportDrop.perform([NSItemProvider(object: one as NSURL)], router: model.router)
+                    let switched = await wait(60) {
+                        guard let id = MacShellBar.shared.develop?.frameID,
+                              let url = model.library.frame(id)?.picture.fileURL else { return false }
+                        return RecentHistory.key(url) == RecentHistory.key(one)
+                    }
+                    check(switched && model.router.inlineCrop == nil &&
+                          model.library.frame(secondFrame)?.edit.geometry == originalGeometry,
+                          "a drop discards the crop draft and opens the next photo")
+                    check(model.library.persistence?.load()?.frames.first(where: { $0.id == secondFrame })?.edit.adjustments.brightness == 0.33,
+                          "the old photo's edit is saved before switching")
+                    _ = MacImportDrop.perform([NSItemProvider(object: two as NSURL)], router: model.router)
+                    check(await wait(60) { MacShellBar.shared.develop?.frameID == secondFrame } &&
+                          model.library.frame(secondFrame)?.edit.adjustments.brightness == 0.33 && recent.history.entries.count == 2,
+                          "dropping an existing photo reopens its saved edit without a duplicate")
+                    let blocked = out.appending(path: "blocked")
+                    try Data("file".utf8).write(to: blocked)
+                    let persistence = model.library.persistence
+                    model.library.persistence = LibraryPersistence(url: blocked.appending(path: "library.json"))
+                    model.router.inlineCrop = InlineCrop(frameID: secondFrame, target: .source)
+                    _ = MacImportDrop.perform([NSItemProvider(object: one as NSURL)], router: model.router)
+                    let failedSave = await wait(60) { recent.problem != nil }
+                    check(failedSave && MacShellBar.shared.develop?.frameID == secondFrame && model.router.inlineCrop != nil,
+                          "a failed save leaves the current photo and crop draft in place")
+                    model.library.persistence = persistence
+                    recent.dismissProblem()
+                    model.router.inlineCrop = nil
+                    model.library.flush()
+                    let temporary = NSItemProvider()
+                    temporary.registerFileRepresentation(forTypeIdentifier: UTType.jpeg.identifier, fileOptions: [], visibility: .all) { done in
+                        done(two, false, nil)
+                        return nil
+                    }
+                    let before = Set((try? FileManager.default.contentsOfDirectory(atPath: MacImportDrop.tempRoot.path)) ?? [])
+                    let offered = await MacImportDrop.read([temporary, NSItemProvider(object: one as NSURL)], allowCopies: false)
+                    let after = Set((try? FileManager.default.contentsOfDirectory(atPath: MacImportDrop.tempRoot.path)) ?? [])
+                    check(offered.urls == [one.standardizedFileURL] && offered.unavailable == 1 && !offered.copies && before == after,
+                          "temporary-only photos are refused without a copy while original files remain usable")
+                    MacShellBar.shared.develop?.chooseSurface(.edit)
+                    check(await wait(10) { MacShellBar.shared.develop?.surface == .edit }, "the current photo is in Edit")
+                    let invalid = originals.appending(path: "not-a-photo.txt")
+                    try Data("not a photo".utf8).write(to: invalid)
+                    _ = MacImportDrop.perform([invalid, one, two].map { NSItemProvider(object: $0 as NSURL) }, router: model.router)
+                    _ = await wait(60) { MacLibraryBrowser.shared.dropReading == nil }
+                    await recent.waitForDrops()
+                    let mixedOpened = await wait(60) {
+                        guard let id = MacShellBar.shared.develop?.frameID,
+                              let url = model.library.frame(id)?.picture.fileURL else { return false }
+                        return RecentHistory.key(url) == RecentHistory.key(one) && MacShellBar.shared.develop?.surface == .develop
+                    }
+                    check(mixedOpened && recent.problem != nil,
+                          "a mixed drop from Edit opens its first valid photo in Develop and reports invalid items")
+                    recent.dismissProblem()
+                    _ = MacImportDrop.perform([NSItemProvider(object: one as NSURL)], router: model.router)
+                    _ = MacImportDrop.perform([NSItemProvider(object: two as NSURL)], router: model.router)
+                    _ = await wait(60) { MacLibraryBrowser.shared.dropReading == nil }
+                    await recent.waitForDrops()
+                    let latestOpened = await wait(60) {
+                        guard let id = MacShellBar.shared.develop?.frameID,
+                              let url = model.library.frame(id)?.picture.fileURL else { return false }
+                        return RecentHistory.key(url) == RecentHistory.key(two)
+                    }
+                    check(latestOpened && recent.history.entries.count == 2,
+                          "the latest of two rapid drops controls the open photo")
+                    MacLibraryActions.shared.confirmingRemoval = true
+                    let refusedModal = !MacImportDrop.perform([NSItemProvider(object: one as NSURL)], router: model.router)
+                    MacLibraryActions.shared.confirmingRemoval = false
+                    check(refusedModal, "a modal confirmation refuses a photo drop")
+                    model.router.toLibrary()
+                    _ = await wait(30) { MacShellBar.shared.develop == nil }
+                    model.library.update(secondFrame) { $0.editedAt = nil }
                     guard let first = rows.first(where: { $0.url.standardizedFileURL == one.standardizedFileURL }) else {
                         throw MacLibraryError.notSupported("The first photo did not appear.")
                     }
@@ -76,6 +160,8 @@ enum MacRecentCheck {
                     let recipe = ExportRecipe(format: .jpeg, size: .longEdge(320), colour: .sRGB, destination: .files)
                     let export = MacExportRun.shared
                     let began = export.start(batch.compactMap(\.frameID), recipe: recipe, folder: exportFolder, exporter: model.exporter)
+                    let refusedExport = !MacImportDrop.perform([NSItemProvider(object: one as NSURL)], router: model.router)
+                    check(began && refusedExport, "an active export refuses a photo drop")
                     let finished = await wait(120) { !export.isRunning }
                     let exported = (try? FileManager.default.contentsOfDirectory(at: exportFolder, includingPropertiesForKeys: nil)) ?? []
                     check(began && finished && export.saved == 2 && exported.count == 2 && exported.allSatisfy {
@@ -101,6 +187,7 @@ enum MacRecentCheck {
                     guard let frame = batch.first(where: { $0.image.url.standardizedFileURL == one.standardizedFileURL })?.frameID else {
                         throw MacLibraryError.notSupported("The first photo has no frame.")
                     }
+                    check(await wait(30) { model.openSession(frame) == nil }, "the old photo is closed before locating it")
                     check(model.library.frame(frame)?.editedAt == nil, "opening and creating a frame do not set edit time")
                     model.library.now = { Date(timeIntervalSince1970: 1_000) }
                     model.change(frame, as: .elsewhere, .agent) { $0.adjustments.brightness = 0.2 }

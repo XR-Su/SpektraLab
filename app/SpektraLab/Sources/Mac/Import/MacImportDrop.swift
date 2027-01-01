@@ -1,32 +1,8 @@
-//  MacImportDrop.swift — pictures and folders dragged onto the window open the import page (2026-11-05).
+//  MacImportDrop.swift — external file drops on the Mac window.
 //
-//  The owner: "drag in a lot of images / a single image: if no catalog is created or opened, this
-//  behaviour would automatically enter the import page, and all the existing settings still apply."
-//  Until now the Mac window took no drop at all: the only drop handler was the window's wide library page
-//  (`LibraryWidePage.drop`, a copy into the app library), which the Mac never shows, so a Finder drag
-//  was refused in every mode — with no catalog, after a catalog was made, after an import was
-//  cancelled ("the bug is persistent": nothing was ever there to take it).
-//
-//  Now a drop on the window, in 图库, 冲洗 or 编辑 (`MainWindowLayout`), is the Import command with the
-//  Finder panel already answered: the page opens with exactly what was dropped as its picks, and every
-//  choice of the page applies as it does after the panel — Include Subfolders, Exclude Duplicates, Add
-//  to Catalog or a copy, the collection, the filters; with no catalog open, *Import To* is New Catalog
-//  (its name and folder), as after the panel; with a catalog open (one just made by *New Catalog…*
-//  among them), that catalog. A drop on the open import page adds to its picks (Capture One's Import
-//  window takes a drop the same way), and a second drop before the page is up joins the first; during
-//  its run, while its own Finder panel is up, or under any other page's cover or sheet, a drop is
-//  refused (the cursor shows it), as is one that is plainly no picture, folder or catalog. A dropped
-//  catalog or session is opened, as the panel's pick of one is.
-//
-//  The files are the originals, not copies: a Finder drag carries their file URLs (`public.file-url`,
-//  sometimes as a file-reference URL, `file:///.file/id=…`, read as its path), and the app is not
-//  sandboxed, so *Add to Catalog* references the files where they are. An app that hands over only a
-//  temporary file (a picture dragged out of another app, not Finder) gets it copied into a folder of the
-//  drop's own, the page will not reference those copies (`picksAreCopies`), and the folder is removed
-//  whenever the copies are let go (`discard`).
-//
-//  The page is one request at a time (`MacLibraryBrowser.importRequest`): a drop just after a Cancel
-//  gets a new page, never the one still being taken down.
+//  Recent, Develop and Edit reference the original files and open the first readable picture in Develop.
+//  Providers which offer only a temporary file are refused: the window never copies a dropped photo.
+//  The older import-page reader remains available for its isolated checks and existing page flow.
 
 import Foundation
 import SwiftUI
@@ -39,6 +15,8 @@ enum MacImportDrop {
     struct Picks: Equatable {
         var urls: [URL]
         var copies = false
+        var unavailable = 0
+        var request: UInt64 = 0
 
         /// `more` after these, without the ones already here.
         func adding(_ more: Picks) -> Picks {
@@ -50,14 +28,30 @@ enum MacImportDrop {
     /// The types the window's drop target accepts: Finder's file URLs first, then what an app may
     /// offer of a picture or a folder.
     static let types: [UTType] = [.fileURL, .folder, .directory, .rawImage, .image]
+    static weak var recentModel: AppServices?
+    private(set) static var latestRequest: UInt64 = 0
+    private static var readingCount = 0
+
+    static func issueRequest() -> UInt64 {
+        latestRequest &+= 1
+        return latestRequest
+    }
 
     /// A drop is taken now: no other page's cover or sheet is up, no import is running, and neither Import
     /// (`MacLibraryBrowser.askImport`) nor the import page is asking Finder (its answer would replace the
     /// picks). The open page itself takes one.
-    static func accepts(_ router: AppRouter) -> Bool {
+    static func accepts(_ router: AppRouter, ignoreRecentAlert: Bool = false) -> Bool {
         let browser = MacLibraryBrowser.shared
         guard router.cover == nil, router.sheets.isEmpty, !browser.exportAsked, !browser.moveShown,
               !browser.sourcePickerShown, !running, !browser.importFinding, open?.finderUp != true else { return false }
+        if open == nil {
+            let actions = MacLibraryActions.shared
+            guard MacShellPath.split(router.path).stacked.isEmpty, !browser.modal,
+                  !MacExportRun.shared.isRunning, !MacBatchDevelop.shared.isRunning,
+                  recentModel?.exporter.isExporting != true, !actions.confirmingRemoval,
+                  actions.refusal == nil, actions.secondExposure == nil, actions.pairSecond == nil,
+                  ignoreRecentAlert || MacRecent.shared.problem == nil else { return false }
+        }
         return true
     }
 
@@ -66,19 +60,26 @@ enum MacImportDrop {
     /// An import's run is in hand: a drop then is refused, not queued.
     static var running: Bool { open?.progress != nil }
 
-    /// The window's drop, and the import page's: the providers' files, then `receive`. True when the drop
-    /// is taken (its files are read after, off the drop's own call, while the window says how many).
+    /// Reads external files without making copies, then hands the window's drop to Recent.
     static func perform(_ providers: [NSItemProvider], router: AppRouter) -> Bool {
         guard !providers.isEmpty, accepts(router) else { return false }
         let browser = MacLibraryBrowser.shared
+        let request = issueRequest()
+        readingCount += 1
         browser.dropReading = providers.count
         Task {
             let t0 = ContinuousClock.now
-            let picks = await read(providers)
-            browser.dropReading = nil
+            var picks = await read(providers, allowCopies: false)
+            picks.request = request
+            readingCount -= 1
+            if readingCount == 0 { browser.dropReading = nil }
             let d = ContinuousClock.now - t0
             Log.note(.library, "mac import: dropped", ["files": picks.urls.count, "providers": providers.count, "copies": picks.copies,
                                                        "ms": Int(d.components.seconds * 1000 + d.components.attoseconds / 1_000_000_000_000_000)])
+            if open == nil, let model = recentModel {
+                MacRecent.shared.enqueueDrop(picks, model: model)
+                return
+            }
             if picks.urls.isEmpty {
                 nothingToImport(providers)
                 return
@@ -158,7 +159,7 @@ enum MacImportDrop {
     /// drop's order: its URL where it is (a Finder drag), else the system's file in place, else a copy of
     /// the system's temporary file. A provider with none of these, or whose file is no picture, folder or
     /// catalog, is left out (a copy made for it removed).
-    nonisolated static func read(_ providers: [NSItemProvider], width: Int = readWidth) async -> Picks {
+    nonisolated static func read(_ providers: [NSItemProvider], width: Int = readWidth, allowCopies: Bool = true) async -> Picks {
         let keep = tempRoot.appending(path: UUID().uuidString)
         let boxes = providers.map(ProviderBox.init)
         let found = await withTaskGroup(of: (Int, URL, Bool)?.self) { group in
@@ -168,7 +169,7 @@ enum MacImportDrop {
                 guard next < boxes.count else { return }
                 let i = next, box = boxes[i]
                 next += 1
-                group.addTask { await one(box.provider, keep: keep).map { (i, $0.0, $0.1) } }
+                group.addTask { await one(box.provider, keep: keep, allowCopies: allowCopies).map { (i, $0.0, $0.1) } }
             }
             for _ in 0..<max(width, 1) { start() }
             var out: [(Int, URL, Bool)] = []
@@ -179,10 +180,11 @@ enum MacImportDrop {
             return out.sorted { $0.0 < $1.0 }
         }
         var picks = Picks(urls: [])
+        picks.unavailable = providers.count - found.count
         var dropped: [URL] = []
         var seen = Set<String>()     // a set: a scan of the list per file cost 0.4 s at 400 files (measured)
         for (_, url, copied) in found {
-            guard usable(url) else { if copied { dropped.append(url) }; continue }
+            guard usable(url) else { picks.unavailable += 1; if copied { dropped.append(url) }; continue }
             guard seen.insert(url.standardizedFileURL.path).inserted else { continue }
             picks.urls.append(url)
             picks.copies = picks.copies || copied
@@ -197,12 +199,13 @@ enum MacImportDrop {
     /// `NSItemProvider` is not `Sendable`; each is read by one task only.
     private struct ProviderBox: @unchecked Sendable { let provider: NSItemProvider }
 
-    nonisolated private static func one(_ p: NSItemProvider, keep: URL) async -> (URL, Bool)? {
+    nonisolated private static func one(_ p: NSItemProvider, keep: URL, allowCopies: Bool) async -> (URL, Bool)? {
+        if !allowCopies && p.registeredTypeIdentifiers.contains(where: MacDropOffer.isPromise) { return nil }
         if let url = await fileURL(p) { return (url, false) }
         guard let type = p.registeredTypeIdentifiers.first(where: { id in
             UTType(id).map { t in t.conforms(to: .image) || t.conforms(to: .folder) || t.conforms(to: .directory) } ?? false
         }) else { return nil }
-        return await inPlace(p, type: type, keep: keep)
+        return await inPlace(p, type: type, keep: keep, allowCopies: allowCopies)
     }
 
     /// `public.file-url`: Finder's drag. Read as data (the URL's bytes) or as a URL, as the provider
@@ -235,11 +238,12 @@ enum MacImportDrop {
 
     /// The system's file for `type`: in place if the provider can give it so, else copied under `keep`
     /// while the system's temporary file still exists (only during the completion handler).
-    nonisolated private static func inPlace(_ p: NSItemProvider, type: String, keep: URL) async -> (URL, Bool)? {
+    nonisolated private static func inPlace(_ p: NSItemProvider, type: String, keep: URL, allowCopies: Bool = true) async -> (URL, Bool)? {
         await withCheckedContinuation { (done: CheckedContinuation<(URL, Bool)?, Never>) in
             _ = p.loadInPlaceFileRepresentation(forTypeIdentifier: type) { url, isInPlace, _ in
                 guard let url else { done.resume(returning: nil); return }
                 if isInPlace { done.resume(returning: (url.standardizedFileURL, false)); return }
+                guard allowCopies else { done.resume(returning: nil); return }
                 let fm = FileManager.default
                 let target = keep.appending(path: UUID().uuidString).appending(path: url.lastPathComponent)
                 do {

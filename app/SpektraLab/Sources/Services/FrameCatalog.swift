@@ -177,6 +177,12 @@ final class FrameCatalog {
         persistence?.saveNow(frames, folders: linkedFolders, selectedID: selectedID)
     }
 
+    /// Save before changing the current frame, and surface failures to the caller.
+    func flushChecked() throws {
+        guard let persistence else { throw CocoaError(.fileWriteUnknown) }
+        try persistence.saveNowChecked(frames, folders: linkedFolders, selectedID: selectedID)
+    }
+
     /// A folder just linked, with its bookmark, joins the list — and the disk.
     /// `url`: where it was picked, whose access `ImportService` holds.
     func addFolder(_ folder: LinkedFolder, at url: URL? = nil) {

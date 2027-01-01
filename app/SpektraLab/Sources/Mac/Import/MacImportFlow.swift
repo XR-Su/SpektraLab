@@ -575,6 +575,7 @@ private struct MacImportPage: View {
 /// to have been taken before the page opens.
 struct MacImportDropNote: View {
     var reading: Int? = nil
+    var title: String = L("Drop to Import")
 
     var body: some View {
         VStack(spacing: MacMetric.pt(6)) {
@@ -584,7 +585,7 @@ struct MacImportDropNote: View {
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 Image(systemName: "square.and.arrow.down").font(MacMetric.font(22, .medium)).foregroundStyle(Theme.accent)
-                Text(L("Drop to Import")).font(MacMetric.font(14, .semibold)).foregroundStyle(Theme.text)
+                Text(title).font(MacMetric.font(14, .semibold)).foregroundStyle(Theme.text)
             }
         }
         .padding(.horizontal, MacMetric.pt(28)).padding(.vertical, MacMetric.pt(18))

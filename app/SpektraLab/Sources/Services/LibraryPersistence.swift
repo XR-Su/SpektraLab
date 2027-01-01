@@ -357,7 +357,7 @@ final class LibraryPersistence {
             let stored = self.stored(frames, folders: folders, selectedID: selectedID)
             _ = await Task.detached(priority: .utility) {
                 gate.run(revision) {
-                    Self.write(stored, to: url, doublesTo: doublesURL, variantsTo: variantsURL, layersTo: layersURL,
+                    try? Self.write(stored, to: url, doublesTo: doublesURL, variantsTo: variantsURL, layersTo: layersURL,
                                watermarksTo: watermarksURL, repairsTo: repairsURL)
                 }
             }.value
@@ -370,14 +370,24 @@ final class LibraryPersistence {
     /// ended in that second came back with the removed frames and none of
     /// their pictures.
     func saveNow(_ frames: [LibraryFrame], folders: [LinkedFolder] = [], selectedID: UUID?) {
+        try? saveNowChecked(frames, folders: folders, selectedID: selectedID)
+    }
+
+    /// A switch which must preserve an edit needs an acknowledgement from every shelf write.
+    func saveNowChecked(_ frames: [LibraryFrame], folders: [LinkedFolder] = [], selectedID: UUID?) throws {
         let revision = writeGate.issue()
         pending?.cancel()
         pending = nil
         let snapshot = stored(frames, folders: folders, selectedID: selectedID)
-        writeGate.run(revision) {
-            Self.write(snapshot, to: url, doublesTo: doublesURL, variantsTo: variantsURL,
-                       layersTo: layersURL, watermarksTo: watermarksURL, repairsTo: repairsURL)
+        var failure: Error?
+        let written = writeGate.run(revision) {
+            do {
+                try Self.write(snapshot, to: url, doublesTo: doublesURL, variantsTo: variantsURL,
+                               layersTo: layersURL, watermarksTo: watermarksURL, repairsTo: repairsURL)
+            } catch { failure = error }
         }
+        if let failure { throw failure }
+        guard written else { throw CocoaError(.fileWriteUnknown) }
     }
 
     /// What is written, split by file (`LibraryShelf.split`): the photographs, pairs and every image's primary variant
@@ -435,43 +445,43 @@ final class LibraryPersistence {
     /// disk of someone who never made one is the one file it was.
     nonisolated private static func write(_ stored: StoredFiles, to url: URL, doublesTo doublesURL: URL, variantsTo variantsURL: URL,
                                           layersTo layersURL: URL, watermarksTo watermarksURL: URL,
-                                          repairsTo repairsURL: URL) {
+                                          repairsTo repairsURL: URL) throws {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.sortedKeys]
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         // The layers' record first (`LayerShelf`): an app ended before `library.json` leaves layers a step ahead of
         // their edit, never an edit whose layers are gone.
         if LayerShelf.writes(entries: stored.layers.frames.count, made: stored.madeLayers,
-                             fileExists: FileManager.default.fileExists(atPath: layersURL.path), unreadable: stored.layersUnreadable),
-           let data = LayerShelf.encode(stored.layers) {
-            try? data.write(to: layersURL, options: .atomic)
+                             fileExists: FileManager.default.fileExists(atPath: layersURL.path), unreadable: stored.layersUnreadable) {
+            guard let data = LayerShelf.encode(stored.layers) else { throw CocoaError(.fileWriteUnknown) }
+            try data.write(to: layersURL, options: .atomic)
         }
         // The watermarks' record beside it, by the same rule (`WatermarkShelf`).
         if WatermarkShelf.writes(entries: stored.watermarks.frames.count, made: stored.madeWatermarks,
                                  fileExists: FileManager.default.fileExists(atPath: watermarksURL.path),
-                                 unreadable: stored.watermarksUnreadable),
-           let data = WatermarkShelf.encode(stored.watermarks) {
-            try? data.write(to: watermarksURL, options: .atomic)
+                                 unreadable: stored.watermarksUnreadable) {
+            guard let data = WatermarkShelf.encode(stored.watermarks) else { throw CocoaError(.fileWriteUnknown) }
+            try data.write(to: watermarksURL, options: .atomic)
         }
         // The repair layers' record beside them, by the same rule (`RepairShelf`).
         if RepairShelf.writes(entries: stored.repairs.frames.count, made: stored.madeRepairs,
                               fileExists: FileManager.default.fileExists(atPath: repairsURL.path),
-                              unreadable: stored.repairsUnreadable),
-           let data = RepairShelf.encode(stored.repairs) {
-            try? data.write(to: repairsURL, options: .atomic)
+                              unreadable: stored.repairsUnreadable) {
+            guard let data = RepairShelf.encode(stored.repairs) else { throw CocoaError(.fileWriteUnknown) }
+            try data.write(to: repairsURL, options: .atomic)
         }
         // The shelves next, then `library.json`: an app ended between them leaves a shelf one change newer, never a
         // variant's frame on no file at all (it would be read from neither).
         for (shelf, file) in [(stored.doubles, doublesURL), (stored.variants, variantsURL)] {
             if LibraryShelf.writes(doubles: shelf.made, unread: shelf.items.count - shelf.made,
-                                   fileExists: FileManager.default.fileExists(atPath: file.path), unreadable: shelf.unreadable),
-               let data = try? encoder.encode(StoredDoubles(frames: shelf.items)) {
-                try? data.write(to: file, options: .atomic)
+                                   fileExists: FileManager.default.fileExists(atPath: file.path), unreadable: shelf.unreadable) {
+                let data = try encoder.encode(StoredDoubles(frames: shelf.items))
+                try data.write(to: file, options: .atomic)
             }
         }
-        guard let data = try? encoder.encode(stored.library) else { return }
-        try? data.write(to: url, options: .atomic)
+        let data = try encoder.encode(stored.library)
+        try data.write(to: url, options: .atomic)
     }
 
     // A kept folder is asked for again through its bookmark by `FolderReach.check` (2026-10-21; it was

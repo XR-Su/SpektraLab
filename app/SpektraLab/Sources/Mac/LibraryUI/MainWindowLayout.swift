@@ -193,13 +193,12 @@ struct MainWindowLayout: View {
             }
         }
         .background(Theme.background.ignoresSafeArea())
-        // Pictures and folders dragged from Finder, in every mode: the import page with them as picked
-        // (`MacImportDrop`, 2026-11-05). Refused (the cursor's ⊘) under another page's cover or sheet, and
-        // for files that are not pictures, folders or catalogs; not answered at all for a drag from inside
-        // the app or one with no file (`MacDropOffer`, 2026-11-09).
+        // External originals can be dropped in every mode; internal drags keep their own targets.
         .macImportDropZone(router: router, watch: dropWatch)
         .overlay {
-            if dropWatch.shown || browser.dropReading != nil { MacImportDropNote(reading: browser.dropReading).ignoresSafeArea() }
+            if dropWatch.shown || browser.dropReading != nil {
+                MacImportDropNote(reading: browser.dropReading, title: L("Drop to Open in Develop")).ignoresSafeArea()
+            }
         }
         // A key while the note is up: it belongs to no drag (a backstop; a drag's end is heard).
         .onKeyPress(phases: .down) { _ in
@@ -239,6 +238,7 @@ struct MainWindowLayout: View {
             .appEnvironment(model)
         }
         .task {
+            MacImportDrop.recentModel = model
             await store.start()
             await MacRecent.shared.start(model.macLibrary)
         }
@@ -249,7 +249,9 @@ struct MainWindowLayout: View {
                 MacImportDrop.discard(picks.urls)
                 actions.refusal = L("Please open the original files from Finder.")
             } else {
-                Task { await MacRecent.shared.add(picks.urls, store: model.macLibrary) }
+                var request = picks
+                request.request = MacImportDrop.issueRequest()
+                MacRecent.shared.enqueueDrop(request, model: model)
             }
         }
         .alert(L("Recent"), isPresented: Binding(get: { MacRecent.shared.problem != nil },
