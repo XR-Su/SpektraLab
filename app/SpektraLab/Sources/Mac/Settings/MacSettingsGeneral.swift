@@ -43,7 +43,7 @@ struct MacSettingsGeneral: View {
             }
             agents
             MacSettingsGroup(title: L("About")) {
-                MacSettingsValueRow(label: L("Version"), value: "SpektraX " + diagnostics.build.text)
+                MacSettingsValueRow(label: L("Version"), value: L("SpektraX") + " " + diagnostics.build.text)
                     .macSettingsItem("About", "This app")
                 MacSettingsRow(label: L("Licences and credits"), last: true)
                     .macSettingsItem("Licences and credits", "Licences")

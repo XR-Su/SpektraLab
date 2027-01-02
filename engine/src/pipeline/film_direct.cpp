@@ -14,6 +14,7 @@
 #include <cstring>
 #include <thread>
 
+#include "film_tiles.hpp"
 #include "pipeline.hpp"
 #include "timer.hpp"
 
@@ -123,6 +124,16 @@ uint16_t to_half(float v) {
 }
 
 }  // namespace
+
+void Pipeline::warm_film_tiles() const {
+    if (!film_direct_wanted()) return;
+    const auto warm = [&](const film_tiles::Choices& choices) {
+        std::string ignored;  // As for the seed render, retry on demand if warm-up fails.
+        (void)film_tiles::choose(gpu_, choices, ignored);
+    };
+    for (const auto& choices : film_tiles::scatter) warm(choices);
+    for (const auto& choices : film_tiles::grain) warm(choices);
+}
 
 bool Pipeline::film_direct_wanted() const {
 #ifndef __APPLE__
@@ -484,8 +495,13 @@ bool Pipeline::film_direct(const Image& picture, Image& out, Image* before_grain
             }
         P.reach = uint32_t(reach);
         // The kernel by its radius and how many it takes; a wider apron leaves room for a smaller tile.
-        const char* const scatter = small.size() < 3 ? (reach < 4 ? "3" : "4") : reach < 9 ? "8" : "9";
-        const uint32_t side = small.size() < 3 || reach < 9 ? 24 : 22;
+        film_tiles::Tile scatter{};
+        if (tile) {
+            const size_t index = small.size() < 3 ? (reach < 4 ? 0 : 1) : (reach < 9 ? 2 : 3);
+            scatter = film_tiles::choose(gpu_, film_tiles::scatter[index], error);
+            if (!scatter.kernel && !error.empty()) return false;
+            tile = scatter.kernel != nullptr;
+        }
         for (int c = 0; c < 3; ++c) { P.mixA[c] = float(1.0 - hal.scatter_amount); P.mixB[c] = float(hal.scatter_amount); }
         // **The bounces of the scattered light, without the scattered plane.** Both of halation's steps are
         // blurs, so the scattered light's quarter-size plane, all a bounce needs, is a sum of what is at
@@ -619,7 +635,8 @@ bool Pipeline::film_direct(const Image& picture, Image& out, Image* before_grain
             if (in_place) cache_->release_exposed();
             exposed.buf = in_place ? gpu_->alloc_persistent(bytes, error) : gpu_->alloc(bytes, error);
             if (!exposed.buf) return false;
-            if (!gpu_->dispatch_groups((std::string("spk_film_scatter_") + scatter + "p").c_str(),
+            const uint32_t side = scatter.side;
+            if (!gpu_->dispatch_groups(scatter.kernel,
                                        {gpu::Arg::buf(raw.buf), gpu::Arg::inline_bytes(&P, 1), gpu::Arg::buf(exposed.buf),
                                         gpu::Arg::buf(sum.plane.buf), gpu::Arg::buf(sum.quarter.buf ? sum.quarter.buf : sum.plane.buf)},
                                        (P.sw + side - 1) / side, (P.sh + side - 1) / side, side, side, error)) return false;

@@ -363,6 +363,15 @@ decode, cut, wire and engine — is delivered from that render in any colour spa
 run (`FrameSource.cached`). A frame with Edit's Light, Curve or Colour goes through the same output transform with
 Layer 2's pass inside it (`Layer2Export`), in one kernel. `ExportWriter` writes the file.
 
+`ExportHardware` caches checked machine capabilities, while memory pressure, temperature, power and
+active CPUs are checked when work is scheduled. Eligible local RAW probes can overlap; an upcoming
+RAW draft is used only while its original and decode settings still match. RGB16 TIFF strips can
+encode concurrently within the current budget, with the ordinary writer as a fallback.
+
+When requested, missing LUTs leave only the affected files out of a batch. Once the LUT is restored,
+unchanged edits can be retried in the original output folder. Export's ΔE00 overlay compares the SDR
+preview with its output-colour-space proof; it is a sampled preview and is never written to the file.
+
 ### 6.4 Edit (Layer 2)
 
 Not a job and not the engine: a pointwise pass on the GPU over a picture that is already developed

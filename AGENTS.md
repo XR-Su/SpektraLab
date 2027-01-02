@@ -17,7 +17,10 @@ Release build can still be ad-hoc signed. Never publish it directly.
   integration. Do not silently pull a different baseline.
 - Work on a dedicated branch in a dedicated worktree. From the repository root, for example,
   `git worktree add -b <area>/<topic>-<date> .claude/worktrees/<topic> <base>`.
-  Commit there with focused evidence. The owner reviews and approves integration into main.
+  **Every Git commit must be created manually by a human. AI agents must not create commits,**
+  including through `git commit`, commit-producing cherry-picks, merges, rebases or scripts.
+  Prepare the changes and focused evidence for the owner to commit manually in the worktree.
+  The owner reviews and approves integration into main.
   Merging locally, pushing commits and distributing binaries have separate scope.
   Honor explicit approval already given for the task. Never infer release approval from a build request.
 - Announce edits to `AGENTS.md`, `ARCHITECTURE.md`, `API-SPEC-*` or `CONTRACT-*` before editing.

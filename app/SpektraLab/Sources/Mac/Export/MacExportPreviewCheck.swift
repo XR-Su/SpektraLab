@@ -95,13 +95,17 @@ enum MacExportPreviewCheck {
 
     // MARK: - pictures
 
-    /// The page in front, as the window holds it (`MacExportCheck.snapshot`'s way), and its scale.
-    /// `own`: a window other than the main one (Locate Missing Originals').
-    static func drawnPage(of own: UIWindow? = nil) -> CGImage? {
+    private static func frontView(of own: UIWindow? = nil) -> UIView? {
         guard let window = own ?? MacWindow.main?.windows.first(where: \.isKeyWindow) ?? MacWindow.main?.windows.first else { return nil }
         var top = window.rootViewController
         while let next = top?.presentedViewController { top = next }
-        guard let view = top?.view, view.bounds.width > 0 else { return nil }
+        return top?.view
+    }
+
+    /// The page in front, as the window holds it (`MacExportCheck.snapshot`'s way), and its scale.
+    /// `own`: a window other than the main one (Locate Missing Originals').
+    static func drawnPage(of own: UIWindow? = nil) -> CGImage? {
+        guard let view = frontView(of: own), view.bounds.width > 0 else { return nil }
         let picture = UIGraphicsImageRenderer(bounds: view.bounds).image { _ in
             _ = view.drawHierarchy(in: view.bounds, afterScreenUpdates: true)
         }
@@ -183,6 +187,8 @@ enum MacExportPreviewCheck {
     #if SPK_ENGINE
     static var controls: ((Bool, Bool) -> Void)?
     static var area: (() -> ExportGamutWarning.Area?)?
+    static var showDifference: (() -> Void)?
+    static var differenceVisible = false
     static var pick: ((URL, PrinterProof.Intent) -> Void)?
     static var state: (() -> (Bool, String?, PrinterProof.Intent, Bool))?
     static var showOriginal: ((Bool) -> Void)?
@@ -193,7 +199,11 @@ enum MacExportPreviewCheck {
         let marked = await MacHistoryCheck.until(12) { area?()?.target == .sRGB }
         r.check(marked, "Proof: the viewer publishes a sampled sRGB warning")
         if let info = area?() { r.note("Source", ["preview": info.preview, "fraction": info.fraction]) }
-        if let p = drawnPage() { write(p, out.appending(path: "warning.png")) }
+        guard let exportView = frontView(), let warning = drawnPage() else {
+            r.check(false, "Proof: missing export page")
+            return
+        }
+        write(warning, out.appending(path: "warning.png"))
         controls?(true, true)
         let opened = await MacHistoryCheck.until(4) { pick != nil }
         r.check(opened, "Proof: printer proof opens")
@@ -217,7 +227,18 @@ enum MacExportPreviewCheck {
             r.check(recovered, "Proof: replacement profile with perceptual intent recovers")
         }
         controls?(true, false)
-        await MacMasksCheck.pause(0.8)
+        // The legend can appear behind the printer sheet before Catalyst has
+        // removed its presentation. A fixed delay captured the sheet as ΔE00.
+        let returned = await MacHistoryCheck.until(10) { pick == nil && state == nil && frontView() === exportView }
+        r.check(returned, "Proof: the printer sheet closes and the export page returns")
+        showDifference?()
+        let measured = await MacHistoryCheck.until(12) { differenceVisible && area?() == nil && frontView() === exportView }
+        r.check(measured, "Proof: ΔE00 replaces the gamut warning and publishes the legend")
+        if measured, let p = drawnPage(), p.width == warning.width, p.height == warning.height {
+            write(p, out.appending(path: "difference.png"))
+        } else {
+            r.check(false, "Proof: missing full-page ΔE00 capture")
+        }
         let first = out.appending(path: "file.jpg")
         let began = MacExportCheck.pressFront(recipe: recipe)
         let ended = await MacHistoryCheck.until(60) { MacExportRun.shared.isFinished }
@@ -236,7 +257,7 @@ enum MacExportPreviewCheck {
             write(after, end)
             let restored = MacExportCheck.pixelDifference(out.appending(path: "preview-before.png"), end)
             r.note("Restored viewer", restored)
-            r.check(area?() == nil && before.width == after.width && before.height == after.height
+            r.check(!differenceVisible && area?() == nil && before.width == after.width && before.height == after.height
                     && restored["max"] as? Int == 0, "Proof: clearing the overlay restores the viewer")
         } else { r.check(false, "Proof: missing restored viewer") }
         model.router.dismissAllSheets()

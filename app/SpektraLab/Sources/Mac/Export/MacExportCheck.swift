@@ -428,11 +428,15 @@ enum MacExportCheck {
 
         await store.start()
         var t0 = ContinuousClock.now
-        do { _ = try await store.open(card) } catch { r.check(false, "the scratch folder links: \(error.localizedDescription)") }
+        let recent = MacRecent.shared
+        let ready = await until(60) { recent.ready || recent.problem != nil }
+        r.check(ready && recent.ready, "Recent starts for the scratch photos")
+        guard recent.ready else { return ["passed": false, "steps": r.steps, "failures": r.failures] }
+        _ = await recent.add(chosen.map { card.appending(path: $0.lastPathComponent) }, store: store, select: false)
         await store.loadAll()
         let rows = chosen.compactMap { u in store.images.first { $0.fileName == u.lastPathComponent } }
-        r.step("A: link a folder of five RAWs", ms(since: t0), ["listed": store.images.count, "rows": rows.map(\.fileName)])
-        r.check(rows.count == 5, "the folder lists its five pictures (\(rows.count))")
+        r.step("A: add five RAWs to Recent", ms(since: t0), ["listed": store.images.count, "rows": rows.map(\.fileName)])
+        r.check(rows.count == 5, "Recent lists its five pictures (\(rows.count))")
         guard rows.count == 5 else { return ["passed": r.failures.isEmpty, "steps": r.steps, "failures": r.failures] }
 
         // One goes before the page opens: it never becomes a frame.
@@ -773,10 +777,10 @@ enum MacExportCheck {
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try jpeg.write(to: url)
-            _ = try await store.open(folder)
+            _ = await MacRecent.shared.add([url], store: store, select: false)
             await store.loadAll()
         } catch {
-            report.check(false, "G: open the agent geometry fixture: \(error)")
+            report.check(false, "G: create the agent geometry fixture: \(error)")
             return
         }
         guard let raster = store.images.first(where: { $0.fileName == url.lastPathComponent && $0.kind == .raster }) else {
