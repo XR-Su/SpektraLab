@@ -2,7 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Everything else is generated from gen_project.py's INFOPLIST_KEY_* settings. -->
+	<!-- The bundle name is explicit because Xcode derives it from PRODUCT_NAME otherwise. -->
+	<key>CFBundleName</key>
+	<string>SpektraX</string>
 	<!-- The four languages Settings > Language chooses among (LOCALIZATION.md): said outright, so
 	     the system offers the same four for its own pieces whatever folders a build happens to carry. -->
 	<key>CFBundleLocalizations</key>

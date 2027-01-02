@@ -191,7 +191,7 @@ struct MacSettingsDiagnostics: View {
     /// "2.0 (1) · Debug · unpublished-revision" (`DiagnosticsPage.buildLine`).
     private var buildLine: String {
         let b = diagnostics.build
-        return "SpektraLab \(b.text)" + Fmt.dot + L(shown: b.configuration) + (b.commit.isEmpty ? "" : Fmt.dot + b.commit)
+        return "SpektraX \(b.text)" + Fmt.dot + L(shown: b.configuration) + (b.commit.isEmpty ? "" : Fmt.dot + b.commit)
     }
 
     /// "1,445 MB · Mac headroom": the budget a job would be given now (`RenderQueue.budgetNow`), and

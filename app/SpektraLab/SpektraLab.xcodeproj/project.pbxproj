@@ -8,7 +8,6 @@
 		00626F334C13834E3C8F1F6E /* MacLibraryUIState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83D7277A7315A21B47E6F6E2 /* MacLibraryUIState.swift */; };
 		007501B00C0A1896975FD05B /* PrinterProof.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrinterProof.swift; sourceTree = "<group>"; };
 		00B47E6BF16737FF9D61497D /* WorkingCopies.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63CD3E70E698C9644CFB51EA /* WorkingCopies.swift */; };
-		01503D660CB7D23B3F5F8C35 /* SpektraLab.icon in Resources */ = {isa = PBXBuildFile; fileRef = B519D0A3C5C7E08A61DA5752 /* SpektraLab.icon */; };
 		0175F4A8C750D00DE12FD8DB /* LibraryParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9C6DDA905A1F25F680CD23B /* LibraryParts.swift */; };
 		019A685312FE20CD6C47FD58 /* JobDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = F67795B6D2BBF81AD6D72197 /* JobDiagnostics.swift */; };
 		01E29EBC5303F94364138738 /* WindowLayoutRule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowLayoutRule.swift; sourceTree = "<group>"; };
@@ -103,6 +102,7 @@
 			productReference = 7D1043473D55BFA90E8530D3 /* SpektraLab.app */;
 			productType = "com.apple.product-type.application";
 		};
+		0EE84F53C3F86F160ABA5AB0 /* SpektraX.icon in Resources */ = {isa = PBXBuildFile; fileRef = D4CDAC4B4199BF912C0EB84D /* SpektraX.icon */; };
 		0F0B6802D9A0D03D85326EB9 /* EngineWire.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DB68A365FFCDB05278C2DE7 /* EngineWire.swift */; };
 		0F1F06C1E0FCD37464AAB7B4 /* AdjustSliders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdjustSliders.swift; sourceTree = "<group>"; };
 		0F9A1452D64CDD2461BF4B31 /* HistogramPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFD5DC2E22462390BE2E041F /* HistogramPanel.swift */; };
@@ -565,16 +565,17 @@
 				"OTHER_LDFLAGS[sdk=macosx*]" = ("$(inherited)", "-lsqlite3", "$(PROJECT_DIR)/build/engine-macosx/libspektralab_engine.a", "-lc++", "-framework", Metal, "-framework", QuartzCore, "-framework", CoreText, "-framework", CoreGraphics, "-framework", Accelerate);
 				"SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=macosx*]" = "$(inherited) SPK_ENGINE";
 				"TARGETED_DEVICE_FAMILY[sdk=macosx*]" = 2;
-				ASSETCATALOG_COMPILER_APPICON_NAME = SpektraLab;
+				ASSETCATALOG_COMPILER_APPICON_NAME = SpektraX;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = NO;
+				EXECUTABLE_NAME = SpektraLab;
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = ("$(PROJECT_DIR)/../../engine/include");
 				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = SpektraLab;
+				INFOPLIST_KEY_CFBundleDisplayName = SpektraX;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -584,7 +585,8 @@
 				MARKETING_VERSION = 2.5.1;
 				OTHER_LDFLAGS = ("$(inherited)", "-lsqlite3");
 				PRODUCT_BUNDLE_IDENTIFIER = com.spektralab.mac.local;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_MODULE_NAME = SpektraLab;
+				PRODUCT_NAME = SpektraX;
 				SPK_COMMIT = "";
 				SPK_UPDATE_FEED_URL = "https://spektralab.app/updates/mac.json";
 				SUPPORTS_MACCATALYST = YES;
@@ -594,6 +596,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_OBJC_BRIDGING_HEADER = "Sources/Support/SpektraLab-Bridging-Header.h";
 				TARGETED_DEVICE_FAMILY = 2;
+				WRAPPER_NAME = SpektraLab.app;
 			};
 			name = Debug;
 		};
@@ -1883,7 +1886,7 @@
 			children = (
 				A9012353AFD6A66EB75D4BE2 /* Sources */,
 				9CCD11486CB5CFFBAC839C56 /* Assets.xcassets */,
-				B519D0A3C5C7E08A61DA5752 /* SpektraLab.icon */,
+				D4CDAC4B4199BF912C0EB84D /* SpektraX.icon */,
 				28AADA651E1FAD0527CF9611 /* StockCatalog.json */,
 				9ADCF2687FF7DBD24500C0B5 /* Supporters.json */,
 				118EBCE8C1BD9A1EF7D22272 /* DIView-Cineon-to-ProPhoto.cube */,
@@ -1917,7 +1920,6 @@
 		B4BB8F3BCE6BD0E6DE6A5C17 /* GlassPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0CD9D59E8ED8C5BCCF4E44D /* GlassPicture.swift */; };
 		B4D4A3450BB9CC7790AD2295 /* NeutralPick.swift in Sources */ = {isa = PBXBuildFile; fileRef = 995AABAEC6CA70F22F3EA14B /* NeutralPick.swift */; };
 		B4FEB4596A34246A3AC3F5F5 /* LightTablePane.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39217BB874BCAFA3F4950B13 /* LightTablePane.swift */; };
-		B519D0A3C5C7E08A61DA5752 /* SpektraLab.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; name = SpektraLab.icon; path = Resources/SpektraLab.icon; sourceTree = "<group>"; };
 		B5617A6B26A46221FA3DC735 /* EditPresetsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditPresetsSection.swift; sourceTree = "<group>"; };
 		B56EBC0551747EBFBA857FC7 /* Scheduler */ = {
 			isa = PBXGroup;
@@ -2001,16 +2003,17 @@
 				"OTHER_LDFLAGS[sdk=macosx*]" = ("$(inherited)", "-lsqlite3", "$(PROJECT_DIR)/build/engine-macosx/libspektralab_engine.a", "-lc++", "-framework", Metal, "-framework", QuartzCore, "-framework", CoreText, "-framework", CoreGraphics, "-framework", Accelerate);
 				"SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=macosx*]" = "$(inherited) SPK_ENGINE";
 				"TARGETED_DEVICE_FAMILY[sdk=macosx*]" = 2;
-				ASSETCATALOG_COMPILER_APPICON_NAME = SpektraLab;
+				ASSETCATALOG_COMPILER_APPICON_NAME = SpektraX;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = NO;
+				EXECUTABLE_NAME = SpektraLab;
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = ("$(PROJECT_DIR)/../../engine/include");
 				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = SpektraLab;
+				INFOPLIST_KEY_CFBundleDisplayName = SpektraX;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -2020,7 +2023,8 @@
 				MARKETING_VERSION = 2.5.1;
 				OTHER_LDFLAGS = ("$(inherited)", "-lsqlite3");
 				PRODUCT_BUNDLE_IDENTIFIER = com.spektralab.mac.local;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_MODULE_NAME = SpektraLab;
+				PRODUCT_NAME = SpektraX;
 				SPK_COMMIT = "";
 				SPK_UPDATE_FEED_URL = "https://spektralab.app/updates/mac.json";
 				SUPPORTS_MACCATALYST = YES;
@@ -2029,6 +2033,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_OBJC_BRIDGING_HEADER = "Sources/Support/SpektraLab-Bridging-Header.h";
 				TARGETED_DEVICE_FAMILY = 2;
+				WRAPPER_NAME = SpektraLab.app;
 			};
 			name = Release;
 		};
@@ -2068,7 +2073,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				627BBC9C62B0C159B656E415 /* Assets.xcassets */,
-				01503D660CB7D23B3F5F8C35 /* SpektraLab.icon */,
+				0EE84F53C3F86F160ABA5AB0 /* SpektraX.icon */,
 				4C3D7674468781F445893E6D /* StockCatalog.json */,
 				F3C73E4933C9B48268A67D46 /* Supporters.json */,
 				3AAF0ABEE8747A2B20FA2D0E /* DIView-Cineon-to-ProPhoto.cube */,
@@ -2299,6 +2304,7 @@
 		D466C54CCD5FD603C47AB4E3 /* DrawnLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrawnLayout.swift; sourceTree = "<group>"; };
 		D49C67D1051E5440D70BD4A1 /* StripProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4492CEFB9E17CBE1A0A7756C /* StripProbe.swift */; };
 		D4CC6FF9A42506306AF6B30C /* MacSettingsGeneral.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF762EA9F251E62F330054AF /* MacSettingsGeneral.swift */; };
+		D4CDAC4B4199BF912C0EB84D /* SpektraX.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; name = SpektraX.icon; path = Resources/SpektraX.icon; sourceTree = "<group>"; };
 		D4F49E462C82E7661FF580D1 /* LUTThumbnailQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LUTThumbnailQueue.swift; sourceTree = "<group>"; };
 		D4F567C271063DAABB3CDD33 /* DoubleExposure.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECE8BB01A1C8B0F170354B48 /* DoubleExposure.swift */; };
 		D51ED89E1FF8D9629574CD4E /* MacHistoryCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = E529E79BBBF88E075DC6E760 /* MacHistoryCheck.swift */; };

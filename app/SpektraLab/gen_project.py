@@ -9,7 +9,7 @@ adding a source file needs no project edit:
 
   * one Mac Catalyst app target, every `Sources/**/*.swift`, and the bridging header
     `Sources/Support/SpektraLab-Bridging-Header.h` (the engine's C ABI);
-  * `Resources/Assets.xcassets`, the Icon Composer document `Resources/SpektraLab.icon`
+  * `Resources/Assets.xcassets`, the Icon Composer document `Resources/SpektraX.icon`
     (the desktop app's own logo: `actool` compiles it, and
     `ASSETCATALOG_COMPILER_APPICON_NAME` selects it by name), `Resources/StockCatalog.json`,
     `Resources/Supporters.json` (Settings' Supporters);
@@ -182,7 +182,7 @@ def main() -> None:
         raise SystemExit("no Swift sources under Sources/")
     resources = [  # (path relative to HERE, lastKnownFileType)
         ("Resources/Assets.xcassets", "folder.assetcatalog"),
-        ("Resources/SpektraLab.icon", "folder.iconcomposer.icon"),
+        ("Resources/SpektraX.icon", "folder.iconcomposer.icon"),
         ("Resources/StockCatalog.json", "text.json"),
         # The people Settings › General › About › Supporters thanks (Model/Supporters.swift).
         ("Resources/Supporters.json", "text.json"),
@@ -326,7 +326,11 @@ def main() -> None:
             COPY_PHASE_STRIP="NO",
         )
     target = {
-        "PRODUCT_NAME": '"$(TARGET_NAME)"',
+        "PRODUCT_NAME": "SpektraX",
+        # Keep internal build paths stable for existing local test and helper scripts.
+        "WRAPPER_NAME": "SpektraLab.app",
+        "EXECUTABLE_NAME": "SpektraLab",
+        "PRODUCT_MODULE_NAME": "SpektraLab",
         "PRODUCT_BUNDLE_IDENTIFIER": bundle,
         # Mac Catalyst is the one destination. The device family is what a Catalyst target is made
         # from; on the Mac, 2 alone is "scaled Catalyst mode" and 2,6 "Optimize for Mac".
@@ -342,16 +346,14 @@ def main() -> None:
         "GENERATE_INFOPLIST_FILE": "YES",
         # A build with a log server has the log's two keys besides (`logs_info_plist`).
         "INFOPLIST_FILE": logs_info_plist(bool(logs_url)),
-        # One name in every language (the owner, 2026-10-22: "The initial name is unified as
-        # SpektraLab for all languages as this is the only trademark we hold"); InfoPlist.xcstrings
-        # says it again per language, and tools/app_name_check.py holds both.
-        "INFOPLIST_KEY_CFBundleDisplayName": "SpektraLab",
+        # The x-main edition has its own name; InfoPlist.xcstrings covers every language.
+        "INFOPLIST_KEY_CFBundleDisplayName": "SpektraX",
         "INFOPLIST_KEY_UIApplicationSceneManifest_Generation": "YES",
         # The Mac window is resizable; no device-orientation metadata is needed.
         "INFOPLIST_KEY_UIUserInterfaceStyle": "Dark",
         "INFOPLIST_KEY_UIStatusBarStyle": "UIStatusBarStyleLightContent",
         "INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace": "YES",
-        "ASSETCATALOG_COMPILER_APPICON_NAME": APP,
+        "ASSETCATALOG_COMPILER_APPICON_NAME": "SpektraX",
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
         "CURRENT_PROJECT_VERSION": args.build,
         "MARKETING_VERSION": args.version,
