@@ -16,6 +16,9 @@ The latest drop controls the open frame. Before switching, a typed value is comm
 edit is saved; a save failure leaves the current photo in place. An unfinished crop is discarded only
 when the switch can proceed. Drops are refused while a modal dialog or export is active, and internal
 thumbnail drags retain their own targets.
+Catalyst may expose a photo dragged from another app as only its JPEG or RAW type; the window accepts it
+as a candidate and opens it only if the provider gives a stable original file in place. Image data that
+cannot supply such a file is refused rather than copied.
 
 Old source registries, catalogs, variants and stored ratings are retained. Rating controls and agent rating
 operations are not offered on x-main; colour labels remain. The description below documents the underlying

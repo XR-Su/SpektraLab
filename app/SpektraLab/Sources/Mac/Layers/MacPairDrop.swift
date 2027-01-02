@@ -133,6 +133,14 @@ struct MacPairDropMark: View {
 }
 
 extension View {
+    /// Register the pair target only on a pair canvas; a non-pair canvas must leave external drops
+    /// to the window's target.
+    @ViewBuilder
+    func macPairCanvasDrop(enabled: Bool, delegate: MacPairDropDelegate) -> some View {
+        if enabled { onDrop(of: [MacPictureDragging.type], delegate: delegate) }
+        else { self }
+    }
+
     /// The whole view is one half's drop target (the 图层 panel's empty slot, and its page).
     func macPairSlotDrop(pairID: LibraryFrame.ID, side: HalfFramePair.Side, turned: Bool, model: AppServices) -> some View {
         modifier(MacPairSlotDrop(pairID: pairID, side: side, turned: turned, model: model))

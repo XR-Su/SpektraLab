@@ -16,8 +16,9 @@
 //  | a file from Finder: a picture, a RAW, a folder, a catalog or session | taken | what the import page takes; Finder's item is the file's type + `com.apple.finder.node`, with no file URL on Catalyst |
 //  | a file URL that names no type of its own | taken | the scan decides at the drop (`MacImportDrop.usable`); Finder names a type for almost every file |
 //  | a file from Finder that says it is something else: a PDF, text, a LUT | refused | nothing to import (the cursor's ⊘) |
-//  | another app's promise of a file (Photos), of a picture | taken | it becomes a file at the drop (`MacImportDrop.read`'s copy) |
-//  | a picture off a web page, text from Safari: data, no file and no promise of one | refused | there is no file to import, only pixels or words |
+//  | another app's promise of a picture file | checked | only an original file available in place can be opened |
+//  | a photo from another app with only an image type | checked | Catalyst may omit the file URL; the reader accepts only a file available in place |
+//  | a picture off a web page, text from Safari: data and a web address or HTML | refused | no original file is offered |
 //  | several items | taken if any one is | the drop keeps what it can use and says what it could not |
 //
 //  And the note (`MacDropNoteState`) is up only while a drag the window takes is over it and the window
@@ -54,7 +55,7 @@ enum MacDropOffer {
         guard !items.isEmpty else { return .empty }
         var sawFile = false
         for ids in items {
-            guard isFile(ids) else { continue }
+            guard isFile(ids) || imageWithoutFileMarker(ids) else { continue }
             sawFile = true
             if importable(ids) { return .files }
         }
@@ -71,6 +72,13 @@ enum MacDropOffer {
     /// (`NSFilePromiseProvider` on the Mac).
     static func isFile(_ ids: [String]) -> Bool {
         ids.contains { $0 == UTType.fileURL.identifier || $0 == finderNode || isPromise($0) }
+    }
+
+    /// Catalyst can expose another app's original file only as its image type. Treat this as a
+    /// candidate, not proof of a file: the drop reader must still obtain its original in place.
+    static func imageWithoutFileMarker(_ ids: [String]) -> Bool {
+        guard !ids.contains(UTType.url.identifier), !ids.contains(UTType.html.identifier) else { return false }
+        return namedTypes(ids).contains { $0.conforms(to: .image) || $0.conforms(to: .rawImage) }
     }
 
     /// The pasteboard's names for a file promise as an item provider carries them.

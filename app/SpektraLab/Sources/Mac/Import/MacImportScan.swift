@@ -5,7 +5,7 @@
 //
 //  1. **The listing.** Each folder is walked (its subfolders too unless *Include Subfolders* is off),
 //     hidden files and packages never entered, a `CaptureOne/` folder (a session's caches) never walked.
-//     A file is a picture when its type conforms to `.rawImage` or `.image` *and* ImageIO reads that type
+//     A file is a picture when its type conforms to `.rawImage`, or to `.image` and ImageIO reads that type
 //     (`CGImageSourceCopyTypeIdentifiers`, no file opened). Sidecars (`.xmp`, `.spektra.json`, Capture
 //     One's `.cos`…), movies and anything else are counted and left out. Rows go to the page in batches.
 //  2. **The headers.** Each picture's header is read (`MacHeaders.readIfReadable`: ImageIO's properties,
@@ -86,8 +86,11 @@ enum MacImportScan {
         if type.conforms(to: .movie) || type.conforms(to: .audiovisualContent) { return .movie }
         let raw = type.conforms(to: .rawImage)
         guard raw || type.conforms(to: .image) else { return .other }
+        // ImageIO's advertised raster types omit RAWs that the app's RAW decoders can open (e.g. ORF).
+        // The decoder will report an unsupported camera or damaged file when the picture is opened.
+        if raw { return .picture(.raw) }
         guard imageIOTypes.contains(where: { type.conforms(to: $0) }) else { return .unreadable }
-        return .picture(raw ? .raw : .raster)
+        return .picture(.raster)
     }
 
     /// A folder's entries in the enumerator's order, `body` given each one and the enumerator (to skip a

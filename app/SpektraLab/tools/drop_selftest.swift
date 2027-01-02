@@ -34,6 +34,9 @@ let realFinderNEF = ["com.nikon.raw-image", "com.apple.finder.node"]
 let realFinderJPEG = ["public.jpeg", "com.apple.finder.node"]
 let realFinderFolder = ["public.folder", "com.apple.finder.node"]
 let realFinderPDF = ["com.adobe.pdf", "com.apple.finder.node"]
+// PhotosMac's actual Catalyst providers: the original file type, without a file URL or Finder marker.
+let photosMacJPEG = ["public.jpeg"]
+let photosMacRAW = ["com.adobe.raw-image"]
 let promisePDF = ["com.apple.NSFilePromiseItemMetaData", "com.apple.pasteboard.promised-file-content-type", "com.adobe.pdf"]
 
 func verdicts(_ c: Checks) {
@@ -58,6 +61,9 @@ func verdicts(_ c: Checks) {
     c.expect(v([realFinderJPEG]) == .files, "a JPEG as Finder really drags it is taken (\(v([realFinderJPEG])))")
     c.expect(v([realFinderFolder]) == .files, "a folder as Finder really drags it is taken (\(v([realFinderFolder])))")
     c.expect(v([realFinderPDF]) == .notImportable, "a PDF as Finder really drags it is not, with the ⊘ (\(v([realFinderPDF])))")
+    c.expect(v([photosMacJPEG]) == .files, "a PhotosMac JPEG is offered for an in-place file check")
+    c.expect(v([photosMacRAW]) == .files, "a PhotosMac RAW is offered for an in-place file check")
+    c.expect(v([photosMacJPEG, photosMacRAW]) == .files, "a PhotosMac JPEG/RAW pair is offered in order")
 }
 
 func states(_ c: Checks) {

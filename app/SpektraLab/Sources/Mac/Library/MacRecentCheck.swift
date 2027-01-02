@@ -18,6 +18,7 @@ enum MacRecentCheck {
         }
         let phase = arg("--recent-check-phase") ?? "one"
         let fixture = arg("--recent-check-photo").map { URL(fileURLWithPath: $0) }
+        let rawFixture = arg("--recent-check-raw").map { URL(fileURLWithPath: $0) }
         Task {
             var failures: [String] = []
             var checks: [[String: Any]] = []
@@ -55,7 +56,39 @@ enum MacRecentCheck {
                     MacOpenPanel.debugAnswer = .some(.some([one]))
                     await recent.choose(store)
                     check(recent.history.entries.count == 1, "the open-photo picker adds its chosen original")
-                    let accepted = MacImportDrop.perform([NSItemProvider(object: two as NSURL)], router: model.router)
+                    let typeOnly = NSItemProvider()
+                    typeOnly.registerFileRepresentation(forTypeIdentifier: UTType.jpeg.identifier,
+                                                        fileOptions: [.openInPlace], visibility: .all) { done in
+                        done(two, true, nil)
+                        return nil
+                    }
+                    let verdict = MacDropOffer.verdict(local: false, items: [typeOnly.registeredTypeIdentifiers])
+                    let candidate = await MacImportDrop.read([typeOnly], allowCopies: false)
+                    check(verdict == .files && candidate.urls.map(RecentHistory.key) == [RecentHistory.key(two)] && !candidate.copies,
+                          "an image-type-only provider resolves its original in place without a copy")
+                    if let rawFixture {
+                        let raw = originals.appending(path: "sample.ORF")
+                        try FileManager.default.copyItem(at: rawFixture, to: raw)
+                        let rawProvider = NSItemProvider()
+                        rawProvider.registerFileRepresentation(forTypeIdentifier: "com.olympus.raw-image",
+                                                               fileOptions: [.openInPlace], visibility: .all) { done in
+                            done(raw, true, nil)
+                            return nil
+                        }
+                        let rawPick = await MacImportDrop.read([rawProvider], allowCopies: false)
+                        check(rawPick.urls.map(RecentHistory.key) == [RecentHistory.key(raw)] && !rawPick.copies,
+                              "an ORF provider resolves its original in place without a copy")
+                    }
+                    let unspecified = NSItemProvider()
+                    unspecified.registerFileRepresentation(forTypeIdentifier: UTType.jpeg.identifier,
+                                                           fileOptions: [], visibility: .all) { done in
+                        done(two, false, nil)
+                        return nil
+                    }
+                    let unspecifiedPick = await MacImportDrop.read([unspecified], allowCopies: false)
+                    check(unspecifiedPick.urls.isEmpty && !unspecifiedPick.copies,
+                          "a temporary-only image provider is not copied or treated as an original")
+                    let accepted = MacImportDrop.perform([typeOnly], router: model.router)
                     let dropped = await wait(60) { recent.history.entries.count == 2 }
                     check(accepted && dropped, "a dropped photo reaches Recent")
                     let openedDrop = await wait(10) {

@@ -261,8 +261,8 @@ struct DevelopCanvas: View {
             })
             // A picture dragged from the library's browser onto the pair's empty half (2.5.0 DESIGN §4): the half under
             // the pointer, as a click picks it; the page's canvas only (`allowsOriginalHold`), never Compare's split.
-            .onDrop(of: [MacPictureDragging.type],
-                    delegate: MacPairDropDelegate(pairID: frame.id, model: model, enabled: piece != nil && allowsOriginalHold && frame.isPair,
+            .macPairCanvasDrop(enabled: piece != nil && allowsOriginalHold && frame.isPair,
+                    delegate: MacPairDropDelegate(pairID: frame.id, model: model,
                                                   side: { p in
                                                       let shown = clock.shown(in: room)
                                                       guard let piece, !showsSplit, shown.width > 1, shown.height > 1 else { return nil }
